@@ -32,9 +32,9 @@ node tools/preview.mjs
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
 - 儲存庫：`https://github.com/peterkuo/one-stroke`（公開，分支 `main`，Pages 來源 `main` 根目錄 `/`）
-- 首版提交：`aa2ee4741602db16ad3c9391cd5831ee76de0026`
-- 正式網址：`https://peterkuo.github.io/one-stroke/`（`https_enforced: true`）
-- 發布與公開目錄狀態：`v001 · Beta` 已建倉推送並啟用 Pages，公開目錄採投遞箱佇列同步。
+- 首版提交：`aa2ee4741602db16ad3c9391cd5831ee76de0026`；交接更新：`82a66f51a8a09b470170c6da65c17bdc492231cb`
+- 正式網址：`https://peterkuo.github.io/one-stroke/`（`https_enforced: true`，`gh api` 確認 `pages/builds/latest` 為 `status: built`）
+- 發布與公開目錄狀態：`v001 · Beta` 已建倉推送並啟用 Pages，已入公開目錄投遞佇列（`directory_queue` `#15`，`pending`）；Local 清單已登記 `one-stroke`（因當下本機網路對 `*.github.io` 逾時，線上 HTTP smoke 與 `catalog.mjs --refresh` 列為待複查項）。
 
 ## 已測項目與結果、實機待測項目
 - `node tools/icons.mjs` + `node tools/prepare-preview.mjs`：PASS（`v001`，產生 `icons/app-180/192/512.png` 與 `offline.html`）。

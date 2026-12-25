@@ -31,9 +31,10 @@ node tools/preview.mjs
 ```
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
-- 預計儲存庫：`https://github.com/peterkuo/one-stroke`（分支 `main`，Pages 根目錄）
-- 預計正式網址：`https://peterkuo.github.io/one-stroke/`
-- 發布與公開目錄狀態：待測試與 GitHub 冷卻結束後更新。
+- 儲存庫：`https://github.com/peterkuo/one-stroke`（公開，分支 `main`，Pages 來源 `main` 根目錄 `/`）
+- 首版提交：`aa2ee4741602db16ad3c9391cd5831ee76de0026`
+- 正式網址：`https://peterkuo.github.io/one-stroke/`（`https_enforced: true`）
+- 發布與公開目錄狀態：`v001 · Beta` 已建倉推送並啟用 Pages，公開目錄採投遞箱佇列同步。
 
 ## 已測項目與結果、實機待測項目
 - `node tools/icons.mjs` + `node tools/prepare-preview.mjs`：PASS（`v001`，產生 `icons/app-180/192/512.png` 與 `offline.html`）。
@@ -46,4 +47,4 @@ node tools/preview.mjs
 
 ## 已知限制與下一步
 - 6×6 無盡關在離題很遠的分支上按提示時，有界 DFS 超過 50,000 節點會退回建議往回退 1～2 格，不卡主執行緒。
-- 下一步：待 GitHub `createRepository` 冷卻結束後建倉、推送、啟用 Pages、跑線上 smoke 並以 `--queue` 投遞公開目錄。
+- 下一步：待日後實機回饋與視覺細磨完成後，移除 `· Beta` 標記並編 `v002` 轉正；公開目錄佇列由 `webApps` 專屬窗口以 `directory-queue.mjs flush` 合併發布。

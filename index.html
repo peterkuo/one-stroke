@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="description" content="One-Stroke Path — a calm ink-on-paper grid puzzle. Fill every open tile in a single continuous stroke without lifting or repeating.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="One-Stroke Path">
+  <meta property="og:description" content="Fill every open tile in a single continuous stroke. Daily 3 puzzles with streak tracking and endless solvable grids.">
+  <meta property="og:image" content="https://peterkuo.github.io/one-stroke/icons/app-512.png">
+  <title>One-Stroke Path</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./engine.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong id="appTitle" data-text="appTitle">One-Stroke Path</strong>
+        <small id="version" class="version-line" dir="ltr"><span id="versionNum">v001 · Beta</span> <span class="author-tag">by TaiOne</span></small>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="mode-strip" aria-label="Mode">
+      <div class="segmented" role="tablist" id="modeTabs">
+        <button id="modeDaily" type="button" role="tab" aria-selected="true" data-text="modeDaily">Daily 3</button>
+        <button id="modeEndless" type="button" role="tab" aria-selected="false" data-text="modeEndless">Endless</button>
+      </div>
+      <div class="streak-pill" id="streakBadge" dir="ltr">
+        <svg class="svg-icon svg-xs" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8"></circle>
+          <path d="M12 8v4l2.5 1.8"></path>
+        </svg>
+        <span class="tabular" id="streakVal">0</span>
+        <span class="streak-label" data-text="streakLabel">Streak</span>
+      </div>
+    </section>
+
+    <section class="sub-strip" id="dailyBar">
+      <button id="daily0" type="button" class="stage-btn" data-index="0" aria-pressed="true">
+        <span class="stage-dot" aria-hidden="true"></span>
+        <span class="tabular" dir="ltr">1 · 4×4</span>
+      </button>
+      <button id="daily1" type="button" class="stage-btn" data-index="1" aria-pressed="false">
+        <span class="stage-dot" aria-hidden="true"></span>
+        <span class="tabular" dir="ltr">2 · 5×5</span>
+      </button>
+      <button id="daily2" type="button" class="stage-btn" data-index="2" aria-pressed="false">
+        <span class="stage-dot" aria-hidden="true"></span>
+        <span class="tabular" dir="ltr">3 · 6×6</span>
+      </button>
+    </section>
+
+    <section class="sub-strip" id="endlessBar" hidden>
+      <div class="size-group">
+        <button id="size4" type="button" class="size-btn tabular" data-size="4" aria-pressed="true" dir="ltr">4×4</button>
+        <button id="size5" type="button" class="size-btn tabular" data-size="5" aria-pressed="false" dir="ltr">5×5</button>
+        <button id="size6" type="button" class="size-btn tabular" data-size="6" aria-pressed="false" dir="ltr">6×6</button>
+      </div>
+      <div class="seed-group">
+        <span id="seedTag" class="seed-tag tabular" dir="ltr">#A101</span>
+        <button id="nextEndless" type="button" class="mini-action-btn">
+          <svg class="svg-icon svg-xs" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12a8 8 0 1 1-2.34-5.66"></path>
+            <path d="M20 4v5h-5"></path>
+          </svg>
+          <span data-text="nextPuzzle">New</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="telemetry" aria-live="polite">
+      <div class="stat-item">
+        <span class="stat-val tabular" id="progressText" dir="ltr">1 / 14</span>
+        <span class="stat-sep" aria-hidden="true">·</span>
+        <span class="stat-val tabular" id="timerText" dir="ltr">0:00</span>
+      </div>
+      <span id="hintStatus" class="hint-status" role="status" aria-live="polite"></span>
+    </section>
+
+    <section class="board-wrap">
+      <div id="boardFrame" class="board-frame">
+        <svg id="boardSvg" class="board-svg" viewBox="0 0 360 360" role="application" aria-label="One-Stroke Path puzzle board" tabindex="0"></svg>
+        <div id="clearBanner" class="clear-banner" hidden>
+          <div class="clear-meta">
+            <svg class="svg-icon svg-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5"></path>
+            </svg>
+            <strong id="clearTitle" data-text="clearedTitle">Cleared</strong>
+            <span id="clearStats" class="tabular" dir="ltr"></span>
+          </div>
+          <div class="clear-actions">
+            <button id="clearShareBtn" type="button" class="banner-btn" data-text="share">Share</button>
+            <button id="clearNextBtn" type="button" class="banner-btn banner-btn-primary" data-text="nextLevel">Next</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="controls" aria-label="Puzzle controls">
+      <button id="soundBtn" type="button" class="ctrl-btn" aria-pressed="true">
+        <svg id="soundIconOn" class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M11 5 6 9H3v6h3l5 4V5z"></path>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+          <path d="M18.8 5.6a9 9 0 0 1 0 12.8"></path>
+        </svg>
+        <svg id="soundIconOff" class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" hidden>
+          <path d="M11 5 6 9H3v6h3l5 4V5z"></path>
+          <path d="m21 9-6 6"></path>
+          <path d="m15 9 6 6"></path>
+        </svg>
+        <span id="soundLabel" data-text="soundOn">Sound</span>
+      </button>
+
+      <button id="hintBtn" type="button" class="ctrl-btn">
+        <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0-3.5 10.9c.7.5 1.2 1.3 1.3 2.1h4.4c.1-.8.6-1.6 1.3-2.1A6 6 0 0 0 12 3z"></path>
+          <path d="M9.5 19h5"></path>
+          <path d="M10.5 21.5h3"></path>
+        </svg>
+        <span data-text="hint">Hint</span>
+      </button>
+
+      <button id="resetBtn" type="button" class="ctrl-btn">
+        <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 12a8 8 0 1 0 2.34-5.66"></path>
+          <path d="M4 4v5h5"></path>
+        </svg>
+        <span data-text="reset">Reset</span>
+      </button>
+
+      <button id="shareBtn" type="button" class="ctrl-btn ctrl-btn-accent">
+        <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 15V3"></path>
+          <path d="m7 8 5-5 5 5"></path>
+          <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"></path>
+        </svg>
+        <span data-text="share">Share</span>
+      </button>
+    </nav>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <div id="crashBar" class="crash-bar" role="alert" hidden>
+    <span data-text="crashMessage">Something went wrong. Your saved progress is intact.</span>
+    <div class="crash-actions">
+      <button id="crashReset" type="button" data-text="crashReset">Reset data</button>
+      <button id="crashReload" type="button" data-text="crashReload">Reload</button>
+    </div>
+  </div>
+
+  <dialog id="shareDialog" aria-labelledby="shareTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="shareTitle" data-text="shareTitle">Share result</h2>
+      <button id="shareClose" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <canvas id="shareCanvas" class="share-canvas" width="720" height="440"></canvas>
+    <textarea id="shareText" class="share-text" readonly rows="5" dir="ltr" aria-label="Share text"></textarea>
+    <div class="share-actions">
+      <button id="copyShareBtn" type="button" class="dialog-btn dialog-btn-primary" data-text="copyText">Copy text</button>
+      <button id="saveShareImgBtn" type="button" class="dialog-btn" data-text="saveImage">Save image</button>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <section class="help-section">
+      <h3 data-text="ruleTitle">How to play</h3>
+      <p data-rich="rule1"></p>
+      <p data-rich="rule2"></p>
+      <p data-rich="rule3"></p>
+      <p data-rich="rule4"></p>
+      <p data-rich="privacyNote"></p>
+      <p class="muted-note" data-text="soundNote"></p>
+      <p class="muted-note" data-text="betaNote"></p>
+    </section>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="one-stroke.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <p class="footer-links">
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">More apps by TaiOne ↗</a>
+      </p>
+      <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+    </footer>
+  </dialog>
+</body>
+</html>

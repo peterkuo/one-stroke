@@ -1,0 +1,4208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="description" content="One-Stroke Path — a calm ink-on-paper grid puzzle. Fill every open tile in a single continuous stroke without lifting or repeating.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="One-Stroke Path">
+  <meta property="og:description" content="Fill every open tile in a single continuous stroke. Daily 3 puzzles with streak tracking and endless solvable grids.">
+  <title>One-Stroke Path</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f6f4ee;
+  --surface: #fdfcf7;
+  --tile: #f0ede4;
+  --tile-hover: #e7e3d7;
+  --tile-visited: #e0e8e1;
+  --wall: #d6d3c8;
+  --wall-mark: #999a90;
+  --ink: #252824;
+  --ink-soft: #5c6058;
+  --accent: #2f5241;
+  --accent-deep: #1e372b;
+  --accent-soft: #e3ebe5;
+  --warn: #8c4034;
+  --line: #dfdcd1;
+  --line-strong: #c9c5b8;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(32px, 5svh, 56px); }
+}
+
+@media (max-height: 500px) {
+  :root { --top-gap: 28px; }
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+.shell {
+  width: min(100%, 30rem);
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto auto auto auto 1fr auto;
+  gap: clamp(8px, 1.5vh, 14px);
+  align-content: start;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.brand-group {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.brand-group strong {
+  font-size: 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.version-line {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  user-select: text;
+}
+
+.author-tag {
+  color: #6f736b;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+button,
+select,
+#offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  font-size: 0.92rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 6px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease;
+}
+
+button:hover:not(:disabled),
+#offline:hover {
+  background: var(--tile);
+  border-color: var(--line-strong);
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  padding-inline: 8px;
+  background: var(--surface);
+}
+
+.icon-btn {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.svg-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.svg-sm { width: 17px; height: 17px; }
+.svg-xs { width: 15px; height: 15px; }
+
+/* Mode bar */
+.mode-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.segmented {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--tile);
+  border: 1px solid var(--line);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.segmented button {
+  min-height: 38px;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  border-radius: calc(var(--radius) - 3px);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+  padding: 4px 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.segmented button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(37, 40, 36, 0.08);
+  font-weight: 600;
+}
+
+.streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  color: var(--ink);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.streak-label {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+/* Sub-strip: Daily 3 or Endless sizes */
+.sub-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.stage-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+.stage-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--ink);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.stage-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  background: transparent;
+  flex-shrink: 0;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.stage-btn.is-cleared .stage-dot {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.stage-btn[aria-pressed="true"] .stage-dot {
+  border-color: var(--accent);
+}
+
+.size-group {
+  display: flex;
+  gap: 6px;
+}
+
+.size-btn {
+  min-height: 44px;
+  min-width: 52px;
+  padding: 4px 10px;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.size-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.seed-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.seed-tag {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  padding-inline: 2px;
+  user-select: text;
+}
+
+.mini-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px 10px;
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+
+/* Telemetry row (fixed height so status messages never shift layout) */
+.telemetry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 1.65rem;
+  padding-inline: 2px;
+  font-size: 0.88rem;
+}
+
+.stat-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.stat-sep {
+  color: var(--line-strong);
+}
+
+.hint-status {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  text-align: end;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.hint-status.is-warn {
+  color: var(--warn);
+  font-weight: 500;
+}
+
+.hint-status.is-ok {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* Board */
+.board-wrap {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 0;
+}
+
+.board-frame {
+  position: relative;
+  width: min(100%, 440px, 56dvh);
+  aspect-ratio: 1 / 1;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 10px;
+  box-shadow: 0 2px 10px rgba(37, 40, 36, 0.04);
+  display: grid;
+  place-items: center;
+}
+
+.board-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.board-svg:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.tile-rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: fill 150ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tile-rect.is-pop {
+  animation: tile-compress 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes tile-compress {
+  0% { transform: scale(1); }
+  38% { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+
+.stroke-path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 200ms ease;
+}
+
+.stroke-path.is-cleared {
+  stroke: var(--accent-deep);
+}
+
+.hint-path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 6 9;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.backtrack-ring {
+  fill: none;
+  stroke: var(--warn);
+  stroke-width: 3;
+  pointer-events: none;
+}
+
+.head-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: cx 90ms ease, cy 90ms ease;
+}
+
+/* Clear overlay bar anchored gently at bottom inside the frame */
+.clear-banner {
+  position: absolute;
+  inset-inline: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: rgba(253, 252, 247, 0.94);
+  border: 1px solid var(--accent);
+  box-shadow: 0 6px 20px rgba(30, 55, 43, 0.14);
+}
+
+.clear-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-deep);
+  font-size: 0.9rem;
+  min-width: 0;
+}
+
+.clear-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.banner-btn {
+  min-height: 36px;
+  min-width: 58px;
+  padding: 4px 12px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.banner-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fdfcf7;
+}
+
+.banner-btn-primary:hover:not(:disabled) {
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+}
+
+/* Bottom thumb-friendly controls */
+.controls {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.ctrl-btn {
+  min-height: 52px;
+  min-width: 0;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ctrl-btn[aria-pressed="false"] {
+  color: var(--ink-soft);
+}
+
+.ctrl-btn-accent {
+  background: var(--accent-soft);
+  border-color: #c5d4c8;
+  color: var(--accent-deep);
+}
+
+/* Toast (never shifts layout) */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom, 0px) + 12px);
+  transform: translate(-50%, 8px);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fdfcf7;
+  font-size: 0.86rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 180ms ease;
+  z-index: 40;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Crash fallback bar */
+.crash-bar {
+  position: fixed;
+  inset-inline: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1.5px solid var(--warn);
+  box-shadow: 0 8px 24px rgba(37, 40, 36, 0.14);
+  z-index: 50;
+  font-size: 0.88rem;
+}
+
+.crash-actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* Dialogs */
+dialog {
+  color: var(--ink);
+  width: min(92vw, 28rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 18px 20px;
+  box-shadow: 0 18px 48px rgba(37, 40, 36, 0.18);
+}
+
+dialog::backdrop {
+  background: rgba(37, 40, 36, 0.32);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+h3 {
+  margin: 1rem 0 0.35rem;
+  font-size: 0.96rem;
+}
+
+dialog p {
+  margin: 0.45rem 0;
+  line-height: 1.55;
+  font-size: 0.93rem;
+}
+
+.help-section {
+  margin-bottom: 1rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.muted-note {
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+}
+
+.share-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  margin-bottom: 10px;
+}
+
+.share-text {
+  width: 100%;
+  resize: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  font: 0.86rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--bg);
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.share-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.dialog-btn {
+  min-height: 44px;
+  font-weight: 500;
+}
+
+.dialog-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fdfcf7;
+}
+
+.dialog-btn-primary:hover:not(:disabled) {
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+}
+
+/* Install & version history (matches webapp-kit contract) */
+#offline {
+  display: block;
+  margin-top: 0.9rem;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+#update[hidden] { display: none; }
+
+#update {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--tile);
+  overflow-wrap: anywhere;
+}
+
+#update:disabled { opacity: 0.6; }
+
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 10px;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+#versions[open] { padding-bottom: 10px; }
+
+#versions p {
+  margin: 6px 0 10px;
+  font-size: 0.9rem;
+}
+
+.current-version {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+#pastVersions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+#pastVersions div {
+  flex: 1 0 6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#pastVersions time {
+  display: block;
+  font-weight: 400;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+#pastVersions a,
+#allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: var(--tile);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 10px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+
+#pastVersions span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 2 0 max-content;
+  max-width: 100%;
+}
+
+#pastVersions a {
+  flex: 1 0 auto;
+  min-width: 4rem;
+  overflow-wrap: break-word;
+}
+
+#allVersions {
+  width: 100%;
+  margin-top: 4px;
+  cursor: pointer;
+}
+
+#versions [hidden] { display: none; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.25rem;
+  padding-top: 0.9rem;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+.footer-links {
+  margin: 0.65rem 0;
+}
+
+footer a,
+.other-apps-offline {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.other-apps-offline {
+  text-decoration: none;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+footer a {
+  display: inline-block;
+  padding-block: 6px;
+  min-height: 36px;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+}
+
+/* Desktop breathing room */
+@media (min-width: 720px) {
+  .shell {
+    width: min(100%, 34rem);
+    gap: 14px;
+  }
+
+  .board-frame {
+    width: min(100%, 460px, 58dvh);
+    padding: 14px;
+  }
+}
+
+/* Landscape phone optimization: prevent clipping on 844x390 */
+@media (max-height: 520px) and (orientation: landscape) {
+  body {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .shell {
+    width: min(100%, 46rem);
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto auto auto auto;
+    grid-template-areas:
+      "top board"
+      "mode board"
+      "sub board"
+      "tel board"
+      "ctrl board";
+    column-gap: 18px;
+    row-gap: 8px;
+    align-items: center;
+  }
+
+  .topbar { grid-area: top; }
+  .mode-strip { grid-area: mode; }
+  .sub-strip { grid-area: sub; }
+  .telemetry { grid-area: tel; }
+  .controls { grid-area: ctrl; }
+  .board-wrap { grid-area: board; }
+
+  .board-frame {
+    width: min(320px, calc(100dvh - 36px));
+    padding: 8px;
+  }
+
+  .ctrl-btn {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong id="appTitle" data-text="appTitle">One-Stroke Path</strong>
+        <small id="version" class="version-line" dir="ltr"><span id="versionNum">v001 · Beta</span> <span class="author-tag">by TaiOne</span></small>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="mode-strip" aria-label="Mode">
+      <div class="segmented" role="tablist" id="modeTabs">
+        <button id="modeDaily" type="button" role="tab" aria-selected="true" data-text="modeDaily">Daily 3</button>
+        <button id="modeEndless" type="button" role="tab" aria-selected="false" data-text="modeEndless">Endless</button>
+      </div>
+      <div class="streak-pill" id="streakBadge" dir="ltr">
+        <svg class="svg-icon svg-xs" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8"></circle>
+          <path d="M12 8v4l2.5 1.8"></path>
+        </svg>
+        <span class="tabular" id="streakVal">0</span>
+        <span class="streak-label" data-text="streakLabel">Streak</span>
+      </div>
+    </section>
+
+    <section class="sub-strip" id="dailyBar">
+      <button id="daily0" type="button" class="stage-btn" data-index="0" aria-pressed="true">
+        <span class="stage-dot" aria-hidden="true"></span>
+        <span class="tabular" dir="ltr">1 · 4×4</span>
+      </button>
+      <button id="daily1" type="button" class="stage-btn" data-index="1" aria-pressed="false">
+        <span class="stage-dot" aria-hidden="true"></span>
+        <span class="tabular" dir="ltr">2 · 5×5</span>
+      </button>
+      <button id="daily2" type="button" class="stage-btn" data-index="2" aria-pressed="false">
+        <span class="stage-dot" aria-hidden="true"></span>
+        <span class="tabular" dir="ltr">3 · 6×6</span>
+      </button>
+    </section>
+
+    <section class="sub-strip" id="endlessBar" hidden>
+      <div class="size-group">
+        <button id="size4" type="button" class="size-btn tabular" data-size="4" aria-pressed="true" dir="ltr">4×4</button>
+        <button id="size5" type="button" class="size-btn tabular" data-size="5" aria-pressed="false" dir="ltr">5×5</button>
+        <button id="size6" type="button" class="size-btn tabular" data-size="6" aria-pressed="false" dir="ltr">6×6</button>
+      </div>
+      <div class="seed-group">
+        <span id="seedTag" class="seed-tag tabular" dir="ltr">#A101</span>
+        <button id="nextEndless" type="button" class="mini-action-btn">
+          <svg class="svg-icon svg-xs" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12a8 8 0 1 1-2.34-5.66"></path>
+            <path d="M20 4v5h-5"></path>
+          </svg>
+          <span data-text="nextPuzzle">New</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="telemetry" aria-live="polite">
+      <div class="stat-item">
+        <span class="stat-val tabular" id="progressText" dir="ltr">1 / 14</span>
+        <span class="stat-sep" aria-hidden="true">·</span>
+        <span class="stat-val tabular" id="timerText" dir="ltr">0:00</span>
+      </div>
+      <span id="hintStatus" class="hint-status" role="status" aria-live="polite"></span>
+    </section>
+
+    <section class="board-wrap">
+      <div id="boardFrame" class="board-frame">
+        <svg id="boardSvg" class="board-svg" viewBox="0 0 360 360" role="application" aria-label="One-Stroke Path puzzle board" tabindex="0"></svg>
+        <div id="clearBanner" class="clear-banner" hidden>
+          <div class="clear-meta">
+            <svg class="svg-icon svg-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5"></path>
+            </svg>
+            <strong id="clearTitle" data-text="clearedTitle">Cleared</strong>
+            <span id="clearStats" class="tabular" dir="ltr"></span>
+          </div>
+          <div class="clear-actions">
+            <button id="clearShareBtn" type="button" class="banner-btn" data-text="share">Share</button>
+            <button id="clearNextBtn" type="button" class="banner-btn banner-btn-primary" data-text="nextLevel">Next</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="controls" aria-label="Puzzle controls">
+      <button id="soundBtn" type="button" class="ctrl-btn" aria-pressed="true">
+        <svg id="soundIconOn" class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M11 5 6 9H3v6h3l5 4V5z"></path>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+          <path d="M18.8 5.6a9 9 0 0 1 0 12.8"></path>
+        </svg>
+        <svg id="soundIconOff" class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" hidden>
+          <path d="M11 5 6 9H3v6h3l5 4V5z"></path>
+          <path d="m21 9-6 6"></path>
+          <path d="m15 9 6 6"></path>
+        </svg>
+        <span id="soundLabel" data-text="soundOn">Sound</span>
+      </button>
+
+      <button id="hintBtn" type="button" class="ctrl-btn">
+        <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0-3.5 10.9c.7.5 1.2 1.3 1.3 2.1h4.4c.1-.8.6-1.6 1.3-2.1A6 6 0 0 0 12 3z"></path>
+          <path d="M9.5 19h5"></path>
+          <path d="M10.5 21.5h3"></path>
+        </svg>
+        <span data-text="hint">Hint</span>
+      </button>
+
+      <button id="resetBtn" type="button" class="ctrl-btn">
+        <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 12a8 8 0 1 0 2.34-5.66"></path>
+          <path d="M4 4v5h5"></path>
+        </svg>
+        <span data-text="reset">Reset</span>
+      </button>
+
+      <button id="shareBtn" type="button" class="ctrl-btn ctrl-btn-accent">
+        <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 15V3"></path>
+          <path d="m7 8 5-5 5 5"></path>
+          <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"></path>
+        </svg>
+        <span data-text="share">Share</span>
+      </button>
+    </nav>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <div id="crashBar" class="crash-bar" role="alert" hidden>
+    <span data-text="crashMessage">Something went wrong. Your saved progress is intact.</span>
+    <div class="crash-actions">
+      <button id="crashReset" type="button" data-text="crashReset">Reset data</button>
+      <button id="crashReload" type="button" data-text="crashReload">Reload</button>
+    </div>
+  </div>
+
+  <dialog id="shareDialog" aria-labelledby="shareTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="shareTitle" data-text="shareTitle">Share result</h2>
+      <button id="shareClose" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <canvas id="shareCanvas" class="share-canvas" width="720" height="440"></canvas>
+    <textarea id="shareText" class="share-text" readonly rows="5" dir="ltr" aria-label="Share text"></textarea>
+    <div class="share-actions">
+      <button id="copyShareBtn" type="button" class="dialog-btn dialog-btn-primary" data-text="copyText">Copy text</button>
+      <button id="saveShareImgBtn" type="button" class="dialog-btn" data-text="saveImage">Save image</button>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <section class="help-section">
+      <h3 data-text="ruleTitle">How to play</h3>
+      <p data-rich="rule1"></p>
+      <p data-rich="rule2"></p>
+      <p data-rich="rule3"></p>
+      <p data-rich="rule4"></p>
+      <p data-rich="privacyNote"></p>
+      <p class="muted-note" data-text="soundNote"></p>
+      <p class="muted-note" data-text="betaNote"></p>
+    </section>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <p class="footer-links">
+        <p class="other-apps-offline"><span data-text="otherApps">More apps by TaiOne</span> <span dir="ltr">https://peterkuo.github.io/webApps/</span></p>
+      </p>
+      <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "One-Stroke Path",
+    "appDesc": "A calm ink-on-paper grid puzzle. Fill every open tile in a single continuous stroke without lifting or repeating.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "otherApps": "More apps by TaiOne ↗",
+    "otherAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "modeAria": "Game mode",
+    "modeDaily": "Daily 3",
+    "modeEndless": "Endless",
+    "streakLabel": "Streak",
+    "nextPuzzle": "New",
+    "nextLevel": "Next",
+    "soundOn": "Sound",
+    "soundOff": "Muted",
+    "hint": "Hint",
+    "reset": "Reset",
+    "share": "Share",
+    "boardAria": "One-Stroke Path puzzle board",
+    "controlsAria": "Puzzle controls",
+    "clearedTitle": "Cleared",
+    "dailyComplete": "All 3 cleared today",
+    "hintShown": "Follow the dashed ink guide.",
+    "deadEnd": "Dead end — slide back {n} step(s).",
+    "hintUnknown": "Try backtracking a step or two.",
+    "alreadySolved": "Puzzle complete.",
+    "shareTitle": "Share result",
+    "copyText": "Copy text",
+    "saveImage": "Save image",
+    "shareImage": "Share image",
+    "copied": "Copied",
+    "copyFailed": "Select the text above to copy.",
+    "savedImage": "Card saved",
+    "ruleTitle": "How to play",
+    "rule1": "Start from the **ringed dot** and slide through **every open tile** in one continuous stroke without repeating.",
+    "rule2": "Made a wrong turn? **Slide straight back** along your line to undo as many steps as you like — no need to tap reset.",
+    "rule3": "**Daily 3** gives everyone the same 4×4, 5×5, and 6×6 puzzles each day and tracks your streak. **Endless** generates guaranteed-solvable grids from a shareable seed.",
+    "rule4": "On desktop, drag with the mouse, click adjacent tiles, or use **Arrow / WASD** keys. Press **Z** to step back, **H** for a hint, **R** to reset, and **M** to mute.",
+    "privacyNote": "All progress, streaks, and settings stay **on your device only**. No accounts, no uploads.",
+    "soundNote": "Subtle pentatonic chimes play with the Web Audio API. Silent mode on your phone may mute audio.",
+    "betaNote": "v001 · Beta — core puzzle, daily streak, endless seeds, and offline support are ready.",
+    "crashMessage": "Something went wrong. Your saved progress is intact.",
+    "crashReset": "Reset data",
+    "crashReload": "Reload"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "一筆清場",
+    "appDesc": "無印白紙墨線風格的一筆畫解謎。單指滑過所有空格不重複，滑錯直接原路倒退。",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "otherApps": "查看 TaiOne 的其他應用程式 ↗",
+    "otherAppsAria": "查看 TaiOne 的其他應用程式（另開分頁）",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "modeAria": "遊戲模式",
+    "modeDaily": "每日 3 關",
+    "modeEndless": "無盡關",
+    "streakLabel": "連勝",
+    "nextPuzzle": "換關",
+    "nextLevel": "下一關",
+    "soundOn": "音效",
+    "soundOff": "靜音",
+    "hint": "提示",
+    "reset": "重設",
+    "share": "分享",
+    "boardAria": "一筆清場棋盤",
+    "controlsAria": "操作列",
+    "clearedTitle": "清場完成",
+    "dailyComplete": "今日 3 關全部完成",
+    "hintShown": "沿著虛線墨跡前進。",
+    "deadEnd": "走進死胡同，往回退 {n} 格。",
+    "hintUnknown": "試著原路往回退一兩格。",
+    "alreadySolved": "本關已完成。",
+    "shareTitle": "分享戰績",
+    "copyText": "複製文字",
+    "saveImage": "下載戰績圖",
+    "shareImage": "分享圖片",
+    "copied": "已複製",
+    "copyFailed": "請直接選取上方文字複製。",
+    "savedImage": "已儲存圖片",
+    "ruleTitle": "玩法說明",
+    "rule1": "從**雙環起點**出發，不重複地滑過**所有空格**，一筆畫完即清場。",
+    "rule2": "滑錯方向時，手指不必離屏，**直接原路倒退**即可收回步數，省去重來。",
+    "rule3": "**每日 3 關**依當天日期產生全世界相同的 4×4、5×5、6×6 關卡並累計連勝；**無盡關**使用保證有解的 Hamiltonian 路徑生成，也可分享種子碼給朋友挑戰同一關。",
+    "rule4": "電腦版支援滑鼠拖曳、點擊相鄰格或 **方向鍵／WASD**；**Z** 退一步、**H** 提示、**R** 重設、**M** 靜音。",
+    "privacyNote": "所有進度、連勝紀錄與設定皆**只留在本機**，無帳號、零上傳。",
+    "soundNote": "音效採 Web Audio 即時合成五聲音階；手機切到靜音鍵時可能聽不到聲音。",
+    "betaNote": "v001 · Beta — 核心一筆畫、每日連勝、無盡種子關與離線單檔已就緒。",
+    "crashMessage": "畫面發生非預期錯誤，已儲存的進度仍保留在本機。",
+    "crashReset": "重設資料",
+    "crashReload": "重新載入"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appTitle": "一笔清场",
+    "appDesc": "极简白纸墨线风格的一笔画解谜。单指滑过所有空格不重复，滑错直接原路倒退。",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "otherApps": "查看 TaiOne 的其他应用 ↗",
+    "otherAppsAria": "查看 TaiOne 的其他应用（在新标签页打开）",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "modeAria": "游戏模式",
+    "modeDaily": "每日 3 关",
+    "modeEndless": "无尽关",
+    "streakLabel": "连胜",
+    "nextPuzzle": "换关",
+    "nextLevel": "下一关",
+    "soundOn": "音效",
+    "soundOff": "静音",
+    "hint": "提示",
+    "reset": "重设",
+    "share": "分享",
+    "boardAria": "一笔清场棋盘",
+    "controlsAria": "操作栏",
+    "clearedTitle": "清场完成",
+    "dailyComplete": "今日 3 关全部完成",
+    "hintShown": "沿着虚线墨迹前进。",
+    "deadEnd": "走进死胡同，往回退 {n} 格。",
+    "hintUnknown": "试着原路往回退一两格。",
+    "alreadySolved": "本关已完成。",
+    "shareTitle": "分享战绩",
+    "copyText": "复制文字",
+    "saveImage": "下载战绩图",
+    "shareImage": "分享图片",
+    "copied": "已复制",
+    "copyFailed": "请直接选取上方文字复制。",
+    "savedImage": "已保存图片",
+    "ruleTitle": "玩法说明",
+    "rule1": "从**双环起点**出发，不重复地滑过**所有空格**，一笔画完即清场。",
+    "rule2": "滑错方向时，手指不必离屏，**直接原路倒退**即可收回步数。",
+    "rule3": "**每日 3 关**依当天日期生成相同的 4×4、5×5、6×6 关卡并累计连胜；**无尽关**生成保证有解的关卡并可分享种子码。",
+    "rule4": "电脑支持鼠标拖拽、点击相邻格或 **方向键／WASD**；**Z** 退一步、**H** 提示、**R** 重设、**M** 静音。",
+    "privacyNote": "所有进度、连胜与设置仅**留在本机**，无账号、零上传。",
+    "soundNote": "音效使用 Web Audio 实时合成五声音阶；手机静音模式可能无声。",
+    "betaNote": "v001 · Beta — 核心一笔画、每日连胜、无尽种子关与离线单文件已就绪。",
+    "crashMessage": "页面出现意外错误，已保存的进度仍保留在本机。",
+    "crashReset": "重置数据",
+    "crashReload": "重新加载"
+  },
+  "ja": {
+    "name": "日本語",
+    "appTitle": "一筆パズル",
+    "appDesc": "白紙と墨線の静かな一筆書きパズル。すべてのマスを重複せず一筆でつなぎます。",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "otherApps": "TaiOne のほかのアプリを見る ↗",
+    "otherAppsAria": "TaiOne のほかのアプリを見る（新しいタブで開きます）",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "modeAria": "モード",
+    "modeDaily": "毎日3問",
+    "modeEndless": "エンドレス",
+    "streakLabel": "連続",
+    "nextPuzzle": "新しい盤面",
+    "nextLevel": "次へ",
+    "soundOn": "音あり",
+    "soundOff": "消音",
+    "hint": "ヒント",
+    "reset": "リセット",
+    "share": "共有",
+    "boardAria": "一筆パズル盤面",
+    "controlsAria": "操作バー",
+    "clearedTitle": "クリア",
+    "dailyComplete": "今日の3問クリア",
+    "hintShown": "点線のガイドに沿って進みましょう。",
+    "deadEnd": "行き止まりです。{n}マス戻ってください。",
+    "hintUnknown": "1〜2マス戻してみてください。",
+    "alreadySolved": "クリア済みです。",
+    "shareTitle": "結果を共有",
+    "copyText": "コピー",
+    "saveImage": "画像を保存",
+    "shareImage": "画像を共有",
+    "copied": "コピーしました",
+    "copyFailed": "上のテキストを選択してコピーしてください。",
+    "savedImage": "画像を保存しました",
+    "ruleTitle": "遊び方",
+    "rule1": "**二重丸の開始点**から指を離さず、**すべての空きマス**を重複なしで一筆で通ります。",
+    "rule2": "間違えたら**来た道をそのまま戻る**だけで簡単に巻き戻せます。",
+    "rule3": "**毎日3問**は全員同じ 4×4・5×5・6×6 の問題と連続記録を管理。**エンドレス**は必ず解ける盤面を生成し、シード共有が可能です。",
+    "rule4": "PC ではドラッグ、隣接マスのクリック、**矢印キー / WASD** に対応。**Z** で1マス戻る、**H** ヒント、**R** リセット、**M** 消音。",
+    "privacyNote": "進行状況と設定は**端末内にのみ保存**され、外部送信はありません。",
+    "soundNote": "Web Audio の五音音階が鳴ります。マナーモード中は音が出ない場合があります。",
+    "betaNote": "v001 · Beta — コアパズル、毎日記録、シード生成、オフライン版に対応。",
+    "crashMessage": "予期しないエラーが発生しました。保存データは保持されています。",
+    "crashReset": "データ初期化",
+    "crashReload": "再読み込み"
+  },
+  "ko": {
+    "name": "한국어",
+    "appTitle": "한붓그리기",
+    "appDesc": "종이와 먹선 감성의 미니멀 한붓그리기 퍼즐. 모든 빈 칸을 중복 없이 한 번에 이어보세요.",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "otherApps": "TaiOne의 다른 앱 보기 ↗",
+    "otherAppsAria": "TaiOne의 다른 앱 보기(새 탭에서 열기)",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "modeAria": "게임 모드",
+    "modeDaily": "일일 3문제",
+    "modeEndless": "무한 모드",
+    "streakLabel": "연속",
+    "nextPuzzle": "새 퍼즐",
+    "nextLevel": "다음",
+    "soundOn": "소리",
+    "soundOff": "음소거",
+    "hint": "힌트",
+    "reset": "재시작",
+    "share": "공유",
+    "boardAria": "한붓그리기 퍼즐 판",
+    "controlsAria": "조작 버튼",
+    "clearedTitle": "완료",
+    "dailyComplete": "오늘 3문제 모두 완료",
+    "hintShown": "점선 안내를 따라가세요.",
+    "deadEnd": "막다른 길입니다. {n}칸 되돌아가세요.",
+    "hintUnknown": "한두 칸 되돌아가 보세요.",
+    "alreadySolved": "이미 완료했습니다.",
+    "shareTitle": "결과 공유",
+    "copyText": "텍스트 복사",
+    "saveImage": "이미지 저장",
+    "shareImage": "이미지 공유",
+    "copied": "복사됨",
+    "copyFailed": "위 텍스트를 직접 선택해 복사하세요.",
+    "savedImage": "이미지 저장됨",
+    "ruleTitle": "게임 방법",
+    "rule1": "**이중 원 시작점**에서 출발해 **모든 빈 칸**을 중복 없이 한 번에 이어서 채우세요.",
+    "rule2": "잘못 갔다면 손을 떼지 않고 **원래 길로 되돌아가면** 바로 취소됩니다.",
+    "rule3": "**일일 3문제**는 매일 같은 4×4, 5×5, 6×6 퍼즐과 연속 기록을 제공합니다. **무한 모드**는 항상 해답이 있는 퍼즐과 공유 시드를 생성합니다.",
+    "rule4": "PC에서는 드래그, 인접 칸 클릭, **화살표 / WASD**를 지원합니다. **Z** 되돌리기, **H** 힌트, **R** 재시작, **M** 음소거.",
+    "privacyNote": "모든 기록과 설정은 **기기 내부에만 저장**되며 업로드하지 않습니다.",
+    "soundNote": "Web Audio로 5음계 효과음을 재생합니다. 무음 모드에서는 들리지 않을 수 있습니다.",
+    "betaNote": "v001 · Beta — 핵심 퍼즐, 일일 연속 기록, 무한 시드, 오프라인 HTML 지원.",
+    "crashMessage": "예기치 않은 오류가 발생했습니다. 저장된 진행률은 안전합니다.",
+    "crashReset": "데이터 초기화",
+    "crashReload": "새로고침"
+  },
+  "es": {
+    "name": "Español",
+    "appTitle": "Un solo trazo",
+    "appDesc": "Un puzle minimalista de tinta sobre papel. Recorre todas las casillas libres en un solo trazo sin repetir.",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "otherApps": "Más apps de TaiOne ↗",
+    "otherAppsAria": "Más apps de TaiOne (se abre en otra pestaña)",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "modeAria": "Modo de juego",
+    "modeDaily": "Diario 3",
+    "modeEndless": "Infinito",
+    "streakLabel": "Racha",
+    "nextPuzzle": "Nuevo",
+    "nextLevel": "Siguiente",
+    "soundOn": "Sonido",
+    "soundOff": "Silencio",
+    "hint": "Pista",
+    "reset": "Reiniciar",
+    "share": "Compartir",
+    "boardAria": "Tablero de Un solo trazo",
+    "controlsAria": "Controles del puzle",
+    "clearedTitle": "Completado",
+    "dailyComplete": "Los 3 del día completados",
+    "hintShown": "Sigue la guía punteada.",
+    "deadEnd": "Sin salida: retrocede {n} paso(s).",
+    "hintUnknown": "Prueba a retroceder uno o dos pasos.",
+    "alreadySolved": "Puzle completado.",
+    "shareTitle": "Compartir resultado",
+    "copyText": "Copiar texto",
+    "saveImage": "Guardar imagen",
+    "shareImage": "Compartir imagen",
+    "copied": "Copiado",
+    "copyFailed": "Selecciona el texto para copiarlo.",
+    "savedImage": "Imagen guardada",
+    "ruleTitle": "Cómo jugar",
+    "rule1": "Empieza en el **círculo doble** y pasa por **todas las casillas libres** en un solo trazo sin repetir.",
+    "rule2": "¿Te equivocaste? **Desliza hacia atrás** por tu misma línea para deshacer sin reiniciar.",
+    "rule3": "**Diario 3** ofrece los mismos tableros 4×4, 5×5 y 6×6 cada día. **Infinito** crea puzles con solución garantizada y semilla compartible.",
+    "rule4": "En escritorio puedes arrastrar, hacer clic o usar **flechas / WASD**. **Z** retroceder, **H** pista, **R** reiniciar, **M** silencio.",
+    "privacyNote": "El progreso y los ajustes se guardan **solo en tu dispositivo**.",
+    "soundNote": "Sonidos pentatónicos generados con Web Audio. El modo silencio puede apagarlos.",
+    "betaNote": "v001 · Beta — puzle principal, racha diaria, semillas infinitas y modo sin conexión.",
+    "crashMessage": "Ocurrió un error inesperado. Tu progreso sigue guardado.",
+    "crashReset": "Restablecer datos",
+    "crashReload": "Recargar"
+  },
+  "pt": {
+    "name": "Português",
+    "appTitle": "Traço único",
+    "appDesc": "Um quebra-cabeça minimalista de tinta sobre papel. Preencha todas as casas livres em um único traço sem repetir.",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML offline",
+    "browserUpdates": "O navegador verifica atualizações ao abrir a página.",
+    "updates": "Para atualizar o app instalado, selecione “Verificar e instalar atualizações”. A mudança vale na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o app instalado. Baixe novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza automaticamente, mesmo online. Baixe novamente para ter uma versão nova.",
+    "author": "TaiOne lembra o som de Taiwan. Se você gostar destas pequenas ferramentas, espero que passe a gostar um pouco mais de Taiwan.",
+    "otherApps": "Mais apps de TaiOne ↗",
+    "otherAppsAria": "Mais apps de TaiOne (abre em nova aba)",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já está na versão mais recente.",
+    "updated": "A atualização será aplicada na próxima vez que você abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "modeAria": "Modo de jogo",
+    "modeDaily": "Diário 3",
+    "modeEndless": "Infinito",
+    "streakLabel": "Sequência",
+    "nextPuzzle": "Novo",
+    "nextLevel": "Próximo",
+    "soundOn": "Som",
+    "soundOff": "Mudo",
+    "hint": "Dica",
+    "reset": "Reiniciar",
+    "share": "Compartilhar",
+    "boardAria": "Tabuleiro de Traço único",
+    "controlsAria": "Controles do jogo",
+    "clearedTitle": "Concluído",
+    "dailyComplete": "Todos os 3 concluídos hoje",
+    "hintShown": "Siga o guia tracejado.",
+    "deadEnd": "Sem saída — volte {n} casa(s).",
+    "hintUnknown": "Tente voltar uma ou duas casas.",
+    "alreadySolved": "Fase concluída.",
+    "shareTitle": "Compartilhar resultado",
+    "copyText": "Copiar texto",
+    "saveImage": "Salvar imagem",
+    "shareImage": "Compartilhar imagem",
+    "copied": "Copiado",
+    "copyFailed": "Selecione o texto acima para copiar.",
+    "savedImage": "Imagem salva",
+    "ruleTitle": "Como jogar",
+    "rule1": "Comece no **anel duplo** e passe por **todas as casas livres** em um traço contínuo sem repetir.",
+    "rule2": "Errou o caminho? **Deslize de volta** pela linha para desfazer sem reiniciar.",
+    "rule3": "**Diário 3** traz os mesmos desafios 4×4, 5×5 e 6×6 por dia. **Infinito** gera fases com solução garantida e código compartilhável.",
+    "rule4": "No computador, arraste, clique ou use **setas / WASD**. **Z** volta, **H** dica, **R** reinicia, **M** silencia.",
+    "privacyNote": "Progresso e preferências ficam **apenas neste dispositivo**.",
+    "soundNote": "Notas pentatônicas geradas via Web Audio. O modo silencioso pode mutar o áudio.",
+    "betaNote": "v001 · Beta — jogo principal, sequência diária, sementes infinitas e uso offline.",
+    "crashMessage": "Ocorreu um erro inesperado. Seu progresso foi preservado.",
+    "crashReset": "Redefinir dados",
+    "crashReload": "Recarregar"
+  },
+  "fr": {
+    "name": "Français",
+    "appTitle": "Trait unique",
+    "appDesc": "Un puzzle minimaliste encre et papier. Reliez chaque case libre d’un seul trait continu sans répétition.",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvre une version figée dans un autre onglet avec ses propres réglages ou télécharge le fichier HTML. La version actuelle ne change pas.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Afficher toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune ancienne version disponible.",
+    "pastUnavailable": "Vérifiez la connexion puis rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil puis suivez les instructions.",
+    "download": "Télécharger le HTML hors ligne",
+    "browserUpdates": "Le navigateur vérifie les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, sélectionnez « Vérifier et installer les mises à jour ». La nouvelle version s’appliquera à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne. Cela ne met pas à jour l’application installée. Téléchargez à nouveau après une mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met pas à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne sonne comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous donneront aussi envie d’aimer un peu plus Taïwan.",
+    "otherApps": "Autres apps de TaiOne ↗",
+    "otherAppsAria": "Autres apps de TaiOne (ouvre un nouvel onglet)",
+    "clear": "Effacer",
+    "checkUpdate": "Vérifier et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "Vous avez déjà la dernière version.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture de l’application.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "modeAria": "Mode de jeu",
+    "modeDaily": "Jour (3)",
+    "modeEndless": "Infini",
+    "streakLabel": "Série",
+    "nextPuzzle": "Nouveau",
+    "nextLevel": "Suivant",
+    "soundOn": "Son",
+    "soundOff": "Muet",
+    "hint": "Indice",
+    "reset": "Réinitialiser",
+    "share": "Partager",
+    "boardAria": "Grille Trait unique",
+    "controlsAria": "Commandes",
+    "clearedTitle": "Terminé",
+    "dailyComplete": "Les 3 grilles du jour réussies",
+    "hintShown": "Suivez le tracé en pointillés.",
+    "deadEnd": "Impasse — reculez de {n} case(s).",
+    "hintUnknown": "Essayez de reculer d’une ou deux cases.",
+    "alreadySolved": "Grille terminée.",
+    "shareTitle": "Partager le résultat",
+    "copyText": "Copier le texte",
+    "saveImage": "Enregistrer l’image",
+    "shareImage": "Partager l’image",
+    "copied": "Copié",
+    "copyFailed": "Sélectionnez le texte ci-dessus pour le copier.",
+    "savedImage": "Image enregistrée",
+    "ruleTitle": "Règles du jeu",
+    "rule1": "Partez du **double anneau** et passez par **chaque case libre** d’un seul trait sans repasser.",
+    "rule2": "Mauvais virage ? **Glissez en arrière** sur votre trait pour revenir sans recommencer.",
+    "rule3": "**Jour (3)** propose chaque jour les mêmes grilles 4×4, 5×5 et 6×6. **Infini** génère des grilles toujours solubles partageables.",
+    "rule4": "Sur ordinateur : glisser, cliquer ou **flèches / WASD**. **Z** reculer, **H** indice, **R** réinitialiser, **M** muet.",
+    "privacyNote": "Progression et réglages restent **uniquement sur votre appareil**.",
+    "soundNote": "Notes pentatoniques synthétisées via Web Audio. Le mode silencieux peut couper le son.",
+    "betaNote": "v001 · Beta — grilles quotidiennes, mode infini et version hors ligne.",
+    "crashMessage": "Une erreur inattendue est survenue. Votre progression reste enregistrée.",
+    "crashReset": "Réinitialiser",
+    "crashReload": "Recharger"
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "Ein-Strich-Pfad",
+    "appDesc": "Ruhiges Papier-und-Tinte-Rätsel. Verbinde alle freien Felder in einem einzigen Zug ohne Wiederholung.",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffnet eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lädt die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Verbindung und öffne den Verlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "Tippe in Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle Installieren oder Zum Startbildschirm hinzufügen und folge den Anweisungen.",
+    "download": "Offline-HTML herunterladen",
+    "browserUpdates": "Der Browser prüft beim Öffnen auf Aktualisierungen.",
+    "updates": "Tippe in der installierten App auf „Updates suchen und installieren“. Die neue Version gilt beim nächsten Öffnen.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App wird dadurch nicht aktualisiert. Lade nach einem Update eine neue Datei herunter.",
+    "fixedVersion": "Die HTML-Datei aktualisiert sich auch online nicht automatisch. Lade sie für eine neue Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Werkzeuge gefallen, hoffe ich, dass du Taiwan auch ein wenig lieber gewinnst.",
+    "otherApps": "Weitere Apps von TaiOne ↗",
+    "otherAppsAria": "Weitere Apps von TaiOne (öffnet in neuem Tab)",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche…",
+    "latest": "Bereits aktuell.",
+    "updated": "Die neue Version wird beim nächsten Öffnen angewendet.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "modeAria": "Spielmodus",
+    "modeDaily": "Täglich 3",
+    "modeEndless": "Endlos",
+    "streakLabel": "Serie",
+    "nextPuzzle": "Neu",
+    "nextLevel": "Weiter",
+    "soundOn": "Ton",
+    "soundOff": "Stumm",
+    "hint": "Hinweis",
+    "reset": "Neustart",
+    "share": "Teilen",
+    "boardAria": "Ein-Strich-Pfad-Spielfeld",
+    "controlsAria": "Steuerung",
+    "clearedTitle": "Gelöst",
+    "dailyComplete": "Alle 3 heute gelöst",
+    "hintShown": "Folge der gestrichelten Linie.",
+    "deadEnd": "Sackgasse — {n} Feld(er) zurück.",
+    "hintUnknown": "Gehe ein oder zwei Felder zurück.",
+    "alreadySolved": "Bereits gelöst.",
+    "shareTitle": "Ergebnis teilen",
+    "copyText": "Text kopieren",
+    "saveImage": "Bild speichern",
+    "shareImage": "Bild teilen",
+    "copied": "Kopiert",
+    "copyFailed": "Text oben markieren und kopieren.",
+    "savedImage": "Bild gespeichert",
+    "ruleTitle": "Spielregeln",
+    "rule1": "Starte am **Doppelring** und ziehe in einem Zug über **alle freien Felder**, ohne eines doppelt zu berühren.",
+    "rule2": "Falsch abgebogen? **Ziehe einfach zurück**, um Schritte sofort rückgängig zu machen.",
+    "rule3": "**Täglich 3** bietet jeden Tag dieselben 4×4-, 5×5- und 6×6-Rätsel. **Endlos** erzeugt garantiert lösbare Felder mit teilbarem Code.",
+    "rule4": "Am Desktop per Ziehen, Klick oder **Pfeiltasten / WASD**. **Z** zurück, **H** Hinweis, **R** Neustart, **M** stumm.",
+    "privacyNote": "Spielstand und Einstellungen bleiben **nur auf diesem Gerät**.",
+    "soundNote": "Pentatonische Klänge über Web Audio. Der Lautlos-Schalter kann sie stummschalten.",
+    "betaNote": "v001 · Beta — Tagesrätsel, Endlosmodus und Offline-Datei bereit.",
+    "crashMessage": "Unerwarteter Fehler. Dein Spielstand ist gesichert.",
+    "crashReset": "Daten zurücksetzen",
+    "crashReload": "Neu laden"
+  },
+  "it": {
+    "name": "Italiano",
+    "appTitle": "Un solo tratto",
+    "appDesc": "Un puzzle minimalista di inchiostro su carta. Riempi ogni casella libera con un solo tratto continuo.",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apre una versione fissa in un’altra scheda con impostazioni separate o scarica il file HTML. La versione attuale resta invariata.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome apri il menu ⋮, scegli Installa o Aggiungi alla schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML offline",
+    "browserUpdates": "Il browser controlla gli aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, scegli “Cerca e installa aggiornamenti”. La nuova versione si applica al prossimo avvio.",
+    "downloadHelp": "Salva la versione attuale come HTML offline. Il download non aggiorna l’app installata. Scarica di nuovo dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere la versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero ti facciano apprezzare un po’ di più anche Taiwan.",
+    "otherApps": "Altre app di TaiOne ↗",
+    "otherAppsAria": "Altre app di TaiOne (apre una nuova scheda)",
+    "clear": "Cancella",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica…",
+    "latest": "Hai già l’ultima versione.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura dell’app.",
+    "updateFailed": "Aggiornamento non riuscito. Controlla la connessione e riprova.",
+    "modeAria": "Modalità di gioco",
+    "modeDaily": "3 del giorno",
+    "modeEndless": "Infinito",
+    "streakLabel": "Serie",
+    "nextPuzzle": "Nuovo",
+    "nextLevel": "Avanti",
+    "soundOn": "Suono",
+    "soundOff": "Muto",
+    "hint": "Suggerimento",
+    "reset": "Azzera",
+    "share": "Condividi",
+    "boardAria": "Scacchiera Un solo tratto",
+    "controlsAria": "Comandi",
+    "clearedTitle": "Completato",
+    "dailyComplete": "Tutti e 3 completati oggi",
+    "hintShown": "Segui la traccia tratteggiata.",
+    "deadEnd": "Vicolo cieco: torna indietro di {n}.",
+    "hintUnknown": "Prova a tornare indietro di una o due caselle.",
+    "alreadySolved": "Schema completato.",
+    "shareTitle": "Condividi risultato",
+    "copyText": "Copia testo",
+    "saveImage": "Salva immagine",
+    "shareImage": "Condividi immagine",
+    "copied": "Copiato",
+    "copyFailed": "Seleziona il testo sopra per copiarlo.",
+    "savedImage": "Immagine salvata",
+    "ruleTitle": "Come giocare",
+    "rule1": "Parti dal **doppio anello** e passa su **tutte le caselle libere** con un solo tratto senza ripetere.",
+    "rule2": "Sbagliato strada? **Scorri all’indietro** sulla linea per annullare subito.",
+    "rule3": "**3 del giorno** propone ogni giorno gli stessi schemi 4×4, 5×5 e 6×6. **Infinito** crea schemi sempre risolvibili.",
+    "rule4": "Su computer trascina, clicca o usa **frecce / WASD**. **Z** indietro, **H** aiuto, **R** azzera, **M** muto.",
+    "privacyNote": "Progressi e impostazioni restano **solo su questo dispositivo**.",
+    "soundNote": "Note pentatoniche con Web Audio. La modalità silenziosa può disattivare il suono.",
+    "betaNote": "v001 · Beta — sfide giornaliere, modalità infinita e file offline.",
+    "crashMessage": "Si è verificato un errore imprevisto. I tuoi progressi sono salvi.",
+    "crashReset": "Ripristina dati",
+    "crashReload": "Ricarica"
+  },
+  "ru": {
+    "name": "Русский",
+    "appTitle": "Одним росчерком",
+    "appDesc": "Минималистичная головоломка тушью на бумаге. Пройдите все свободные клетки одной линией без повторов.",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Открывает фиксированную версию в новой вкладке с отдельными настройками или сохраняет HTML-файл. Текущая версия не меняется.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Показать все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Предыдущих версий нет.",
+    "pastUnavailable": "Проверьте подключение и откройте историю заново.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран „Домой“» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте подсказкам.",
+    "download": "Скачать офлайн-HTML",
+    "browserUpdates": "Браузер проверяет обновления при каждом открытии.",
+    "updates": "Чтобы обновить установленное приложение, выберите «Проверить и установить обновления». Новая версия применится при следующем открытии.",
+    "downloadHelp": "Сохраняет текущую версию как офлайн-HTML. Установленное приложение не обновляется. После обновления скачайте файл заново.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже в сети. Скачайте его снова для новой версии.",
+    "author": "TaiOne созвучно с названием Тайвань. Если вам нравятся эти небольшие инструменты, надеюсь, вы полюбите Тайвань ещё немного сильнее.",
+    "otherApps": "Другие приложения TaiOne ↗",
+    "otherAppsAria": "Другие приложения TaiOne (откроется в новой вкладке)",
+    "clear": "Очистить",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Обновление применится при следующем открытии приложения.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "modeAria": "Режим игры",
+    "modeDaily": "3 в день",
+    "modeEndless": "Бесконечный",
+    "streakLabel": "Серия",
+    "nextPuzzle": "Новая",
+    "nextLevel": "Дальше",
+    "soundOn": "Звук",
+    "soundOff": "Без звука",
+    "hint": "Подсказка",
+    "reset": "Сброс",
+    "share": "Поделиться",
+    "boardAria": "Поле Одним росчерком",
+    "controlsAria": "Управление",
+    "clearedTitle": "Готово",
+    "dailyComplete": "Все 3 на сегодня решены",
+    "hintShown": "Следуйте пунктирной линии.",
+    "deadEnd": "Тупик — вернитесь на {n}.",
+    "hintUnknown": "Попробуйте вернуться на 1–2 клетки.",
+    "alreadySolved": "Уровень пройден.",
+    "shareTitle": "Поделиться результатом",
+    "copyText": "Копировать",
+    "saveImage": "Сохранить",
+    "shareImage": "Поделиться фото",
+    "copied": "Скопировано",
+    "copyFailed": "Выделите текст выше и скопируйте.",
+    "savedImage": "Сохранено",
+    "ruleTitle": "Как играть",
+    "rule1": "Начните с **двойного кольца** и пройдите **все свободные клетки** одной линией без повторов.",
+    "rule2": "Ошиблись? Просто **проведите назад** по линии — шаги отменятся сразу.",
+    "rule3": "**3 в день** даёт одинаковые поля 4×4, 5×5 и 6×6 каждый день. **Бесконечный** режим создаёт решаемые поля по коду.",
+    "rule4": "На ПК: перетаскивание, клики или **стрелки / WASD**. **Z** назад, **H** подсказка, **R** сброс, **M** звук.",
+    "privacyNote": "Прогресс и настройки хранятся **только на этом устройстве**.",
+    "soundNote": "Пентатонические звуки через Web Audio. Беззвучный режим может отключать звук.",
+    "betaNote": "v001 · Beta — ежедневные задачи, бесконечный режим и офлайн-файл.",
+    "crashMessage": "Непредвиденная ошибка. Прогресс сохранён.",
+    "crashReset": "Сбросить данные",
+    "crashReload": "Обновить"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appTitle": "Tek çizgi",
+    "appDesc": "Kağıt ve mürekkep hissinde sade bir bulmaca. Tüm boş kareleri tekrar etmeden tek çizgide doldurun.",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Eski bir sürümü ayrı ayarlarla yeni sekmede açar veya HTML dosyasını indirir. Mevcut sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Eski sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle’ye dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunup adımları izleyin.",
+    "download": "Çevrimdışı HTML indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri kontrol eder.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle”yi seçin. Yeni sürüm bir sonraki açılışta uygulanır.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. İndirmek yüklü uygulamayı güncellemez. Güncelledikten sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası çevrimiçiyken bile otomatik güncellenmez. Yeni sürüm için yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunur. Bu küçük araçları sevdiyseniz Tayvan’ı da biraz daha sevmenizi umarım.",
+    "otherApps": "TaiOne’ın diğer uygulamaları ↗",
+    "otherAppsAria": "TaiOne’ın diğer uygulamaları (yeni sekmede açılır)",
+    "clear": "Temizle",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Denetleniyor…",
+    "latest": "Zaten güncel.",
+    "updated": "Yeni sürüm uygulamayı bir sonraki açışınızda uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "modeAria": "Oyun modu",
+    "modeDaily": "Günlük 3",
+    "modeEndless": "Sonsuz",
+    "streakLabel": "Seri",
+    "nextPuzzle": "Yeni",
+    "nextLevel": "Sonraki",
+    "soundOn": "Ses",
+    "soundOff": "Sessiz",
+    "hint": "İpucu",
+    "reset": "Sıfırla",
+    "share": "Paylaş",
+    "boardAria": "Tek çizgi tahtası",
+    "controlsAria": "Kontroller",
+    "clearedTitle": "Tamamlandı",
+    "dailyComplete": "Bugünkü 3 bulmaca tamam",
+    "hintShown": "Kesikli rehberi takip edin.",
+    "deadEnd": "Çıkmaz sokak — {n} kare geri gidin.",
+    "hintUnknown": "Bir iki kare geri gitmeyi deneyin.",
+    "alreadySolved": "Bulmaca tamamlandı.",
+    "shareTitle": "Sonucu paylaş",
+    "copyText": "Metni kopyala",
+    "saveImage": "Görseli kaydet",
+    "shareImage": "Görseli paylaş",
+    "copied": "Kopyalandı",
+    "copyFailed": "Kopyalamak için metni seçin.",
+    "savedImage": "Kaydedildi",
+    "ruleTitle": "Nasıl oynanır",
+    "rule1": "**Çift halkadan** başlayın ve **tüm boş kareleri** tekrar etmeden tek çizgide geçin.",
+    "rule2": "Yanlış yöne mi gittiniz? Sıfırlamaya basmadan **aynı çizgide geri sürükleyin**.",
+    "rule3": "**Günlük 3** herkese aynı 4×4, 5×5 ve 6×6 bulmacaları sunar. **Sonsuz** mod paylaşılabilir kodla çözülebilir bulmacalar üretir.",
+    "rule4": "Bilgisayarda sürükleyin, tıklayın veya **ok / WASD** kullanın. **Z** geri, **H** ipucu, **R** sıfırla, **M** sessiz.",
+    "privacyNote": "İlerleme ve ayarlar **yalnızca cihazınızda** saklanır.",
+    "soundNote": "Web Audio ile beş sesli tonlar çalar. Sessiz mod sesi kapatabilir.",
+    "betaNote": "v001 · Beta — günlük seri, sonsuz mod ve çevrimdışı dosya hazır.",
+    "crashMessage": "Beklenmeyen bir hata oluştu. İlerlemeniz güvende.",
+    "crashReset": "Verileri sıfırla",
+    "crashReload": "Yeniden yükle"
+  },
+  "ar": {
+    "name": "العربية",
+    "appTitle": "مسار بخط واحد",
+    "appDesc": "لغز هادئ بلمسة حبر على ورق. اربط كل المربعات الفارغة بخط واحد دون تكرار.",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "يفتح إصدارًا ثابتًا في علامة تبويب جديدة بإعدادات منفصلة أو ينزّل ملف HTML. يبقى الإصدار الحالي كما هو.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا تتوفر إصدارات سابقة.",
+    "pastUnavailable": "تحقق من الاتصال ثم أعد فتح السجل.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "مساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اضغط مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome افتح القائمة ⋮ واختر التثبيت أو الإضافة إلى الشاشة الرئيسية ثم اتبع الخطوات.",
+    "download": "تنزيل HTML دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند فتح الصفحة.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يُطبّق التحديث عند الفتح التالي.",
+    "downloadHelp": "يحفظ الإصدار الحالي كملف HTML يعمل دون اتصال ولا يحدّث التطبيق المثبّت. نزّله مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدث ملف HTML تلقائيًا حتى مع الاتصال بالإنترنت. نزّله مجددًا للحصول على إصدار أحدث.",
+    "author": "اسم TaiOne يشبه نطق تايوان. إن أعجبتك هذه الأدوات الصغيرة، آمل أن تقرّب تايوان إلى قلبك قليلًا.",
+    "otherApps": "تطبيقات TaiOne الأخرى ↗",
+    "otherAppsAria": "تطبيقات TaiOne الأخرى (تُفتح في علامة تبويب جديدة)",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبّق التحديث في المرة القادمة التي تفتح فيها التطبيق.",
+    "updateFailed": "تعذّر التحديث. تحقق من الاتصال وحاول مجددًا.",
+    "modeAria": "وضع اللعب",
+    "modeDaily": "يومي 3",
+    "modeEndless": "لا نهائي",
+    "streakLabel": "سلسلة",
+    "nextPuzzle": "جديد",
+    "nextLevel": "التالي",
+    "soundOn": "صوت",
+    "soundOff": "صامت",
+    "hint": "تلميح",
+    "reset": "إعادة",
+    "share": "مشاركة",
+    "boardAria": "لوحة مسار بخط واحد",
+    "controlsAria": "أزرار التحكم",
+    "clearedTitle": "اكتمل",
+    "dailyComplete": "اكتملت ألغاز اليوم الثلاثة",
+    "hintShown": "اتبع الخط المتقطع.",
+    "deadEnd": "طريق مسدود — تراجع {n} خطوة.",
+    "hintUnknown": "جرّب التراجع خطوة أو خطوتين.",
+    "alreadySolved": "تم حل اللغز.",
+    "shareTitle": "مشاركة النتيجة",
+    "copyText": "نسخ النص",
+    "saveImage": "حفظ الصورة",
+    "shareImage": "مشاركة الصورة",
+    "copied": "تم النسخ",
+    "copyFailed": "حدد النص أعلاه للنسخ.",
+    "savedImage": "تم حفظ الصورة",
+    "ruleTitle": "طريقة اللعب",
+    "rule1": "ابدأ من **الحلقة المزدوجة** ومُرّ عبر **كل المربعات الفارغة** بخط متصل دون تكرار.",
+    "rule2": "أخطأت الاتجاه؟ **اسحب للخلف** على نفس الخط للتراجع فورًا دون إعادة.",
+    "rule3": "**يومي 3** يقدم نفس الألغاز 4×4 و5×5 و6×6 يوميًا. **لا نهائي** يولّد ألغازًا مضمونة الحل برمز قابل للمشاركة.",
+    "rule4": "على الحاسوب اسحب أو انقر أو استخدم **الأسهم / WASD**. **Z** تراجع، **H** تلميح، **R** إعادة، **M** كتم.",
+    "privacyNote": "تبقى جميع البيانات والإعدادات **على جهازك فقط**.",
+    "soundNote": "نغمات خماسية عبر Web Audio. قد يكتمها الوضع الصامت.",
+    "betaNote": "v001 · Beta — الألغاز اليومية والوضع اللانهائي والملف غير المتصل جاهزة.",
+    "crashMessage": "حدث خطأ غير متوقع. تقدمك ما زال محفوظًا.",
+    "crashReset": "إعادة البيانات",
+    "crashReload": "إعادة تحميل"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appTitle": "एक-रेखा पथ",
+    "appDesc": "कागज़ और स्याही जैसा शांत पहेली खेल। बिना दोहराए एक ही रेखा में सभी खाली खाने भरें।",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "वर्तमान संस्करण",
+    "pastHint": "अलग सेटिंग के साथ किसी स्थिर संस्करण को नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। वर्तमान संस्करण नहीं बदलता।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पिछला संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट जाँचें और इतिहास फिर खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर → होम स्क्रीन में जोड़ें → जोड़ें टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेनू खोलें, इंस्टॉल या होम स्क्रीन में जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन HTML डाउनलोड करें",
+    "browserUpdates": "पेज खोलने पर ब्राउज़र अपडेट की जाँच करता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट जाँचें और इंस्टॉल करें” चुनें। यह अगली बार खोलने पर लागू होगा।",
+    "downloadHelp": "वर्तमान संस्करण को ऑफ़लाइन HTML के रूप में सहेजता है। इससे इंस्टॉल ऐप अपडेट नहीं होता। अपडेट के बाद फिर डाउनलोड करें।",
+    "fixedVersion": "ऑनलाइन होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में Taiwan जैसा लगता है। यदि ये छोटे उपकरण आपको पसंद आएँ, तो उम्मीद है ताइवान भी आपको थोड़ा और अच्छा लगेगा।",
+    "otherApps": "TaiOne के अन्य ऐप ↗",
+    "otherAppsAria": "TaiOne के अन्य ऐप (नए टैब में खुलता है)",
+    "clear": "साफ़ करें",
+    "checkUpdate": "अपडेट जाँचें और इंस्टॉल करें",
+    "checking": "जाँच जारी…",
+    "latest": "आप नवीनतम संस्करण उपयोग कर रहे हैं।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हो सका। कनेक्शन जाँचें और फिर प्रयास करें।",
+    "modeAria": "गेम मोड",
+    "modeDaily": "दैनिक 3",
+    "modeEndless": "अंतहीन",
+    "streakLabel": "क्रम",
+    "nextPuzzle": "नया",
+    "nextLevel": "अगला",
+    "soundOn": "ध्वनि",
+    "soundOff": "म्यूट",
+    "hint": "संकेत",
+    "reset": "रीसेट",
+    "share": "शेयर",
+    "boardAria": "एक-रेखा पथ बोर्ड",
+    "controlsAria": "नियंत्रण",
+    "clearedTitle": "पूर्ण",
+    "dailyComplete": "आज की तीनों पहेलियाँ पूर्ण",
+    "hintShown": "बिंदुदार रेखा का अनुसरण करें।",
+    "deadEnd": "बंद रास्ता — {n} कदम पीछे जाएँ।",
+    "hintUnknown": "एक-दो कदम पीछे जाकर देखें।",
+    "alreadySolved": "पहेली पूर्ण है।",
+    "shareTitle": "परिणाम शेयर करें",
+    "copyText": "टेक्स्ट कॉपी करें",
+    "saveImage": "छवि सहेजें",
+    "shareImage": "छवि शेयर करें",
+    "copied": "कॉपी हो गया",
+    "copyFailed": "ऊपर दिया टेक्स्ट चुनकर कॉपी करें।",
+    "savedImage": "छवि सहेजी गई",
+    "ruleTitle": "कैसे खेलें",
+    "rule1": "**दोहरे घेरे** से शुरू करें और बिना दोहराए **सभी खाली खाने** एक ही रेखा में जोड़ें।",
+    "rule2": "गलत मुड़ गए? रीसेट दबाए बिना **रेखा पर सीधे पीछे खींचें**।",
+    "rule3": "**दैनिक 3** में हर दिन समान 4×4, 5×5 और 6×6 पहेलियाँ मिलती हैं। **अंतहीन** मोड साझा करने योग्य कोड के साथ हल होने वाली पहेलियाँ बनाता है।",
+    "rule4": "कंप्यूटर पर ड्रैग करें, क्लिक करें या **तीर / WASD** उपयोग करें। **Z** पीछे, **H** संकेत, **R** रीसेट, **M** म्यूट।",
+    "privacyNote": "सभी प्रगति और सेटिंग **केवल आपके डिवाइस पर** रहती हैं।",
+    "soundNote": "Web Audio से पंचम स्वर बजते हैं। साइलेंट मोड आवाज़ बंद कर सकता है।",
+    "betaNote": "v001 · Beta — दैनिक क्रम, अंतहीन कोड और ऑफ़लाइन फ़ाइल तैयार हैं।",
+    "crashMessage": "अनपेक्षित त्रुटि हुई। आपका डेटा सुरक्षित है।",
+    "crashReset": "डेटा रीसेट",
+    "crashReload": "रीलोड"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appTitle": "এক-রেখা পথ",
+    "appDesc": "কাগজ ও কালির শান্ত ধাঁধা। না পুনরাবৃত্তি করে এক রেখায় সব খালি ঘর পূরণ করুন।",
+    "pastTitle": "সংস্করণ ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসহ পুরোনো স্থির সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। বর্তমান সংস্করণ অপরিবর্তিত থাকে।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখান",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "সংযোগ পরীক্ষা করে ইতিহাস আবার খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-এ শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন ট্যাপ করুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলে ইনস্টল বা হোম স্ক্রিনে যোগ করুন বেছে নিয়ে নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইন HTML ডাউনলোড করুন",
+    "browserUpdates": "পেজ খুললে ব্রাউজার আপডেট পরীক্ষা করে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট পরীক্ষা ও ইনস্টল করুন” নির্বাচন করুন। পরের বার খুললে এটি কার্যকর হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML হিসেবে সংরক্ষণ করে। এতে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "অনলাইনে থাকলেও HTML ফাইল নিজে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne উচ্চারণ তাইওয়ানের মতো। এই ছোট টুলগুলো ভালো লাগলে আশা করি তাইওয়ানকেও একটু বেশি ভালো লাগবে।",
+    "otherApps": "TaiOne-এর আরও অ্যাপ ↗",
+    "otherAppsAria": "TaiOne-এর আরও অ্যাপ (নতুন ট্যাবে খুলবে)",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট পরীক্ষা ও ইনস্টল করুন",
+    "checking": "পরীক্ষা হচ্ছে…",
+    "latest": "আপনি সর্বশেষ সংস্করণ ব্যবহার করছেন।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+    "modeAria": "খেলার ধরন",
+    "modeDaily": "দৈনিক ৩",
+    "modeEndless": "অন্তহীন",
+    "streakLabel": "ধারা",
+    "nextPuzzle": "নতুন",
+    "nextLevel": "পরবর্তী",
+    "soundOn": "শব্দ",
+    "soundOff": "নীরব",
+    "hint": "ইঙ্গিত",
+    "reset": "রিসেট",
+    "share": "শেয়ার",
+    "boardAria": "এক-রেখা পথ বোর্ড",
+    "controlsAria": "নিয়ন্ত্রণ",
+    "clearedTitle": "সম্পন্ন",
+    "dailyComplete": "আজকের ৩টি ধাঁধাই শেষ",
+    "hintShown": "বিন্দুযুক্ত রেখা অনুসরণ করুন।",
+    "deadEnd": "বন্ধ পথ — {n} ঘর পিছিয়ে যান।",
+    "hintUnknown": "এক-দুই ঘর পিছিয়ে দেখুন।",
+    "alreadySolved": "ধাঁধা সম্পন্ন হয়েছে।",
+    "shareTitle": "ফলাফল শেয়ার",
+    "copyText": "টেক্সট কপি",
+    "saveImage": "ছবি সংরক্ষণ",
+    "shareImage": "ছবি শেয়ার",
+    "copied": "কপি হয়েছে",
+    "copyFailed": "উপরের লেখা নির্বাচন করে কপি করুন।",
+    "savedImage": "ছবি সংরক্ষিত",
+    "ruleTitle": "খেলার নিয়ম",
+    "rule1": "**দ্বৈত বৃত্ত** থেকে শুরু করে না পুনরাবৃত্তি করে এক রেখায় **সব খালি ঘর** পূরণ করুন।",
+    "rule2": "ভুল দিকে গেলে রিসেট ছাড়াই **রেখা ধরে পিছনে টেনে আনুন**।",
+    "rule3": "**দৈনিক ৩** প্রতিদিন একই 4×4, 5×5 ও 6×6 ধাঁধা দেয়। **অন্তহীন** মোড শেয়ারযোগ্য কোডে সমাধানযোগ্য ধাঁধা তৈরি করে।",
+    "rule4": "কম্পিউটারে ড্র্যাগ, ক্লিক বা **তীর / WASD**। **Z** পিছনে, **H** ইঙ্গিত, **R** রিসেট, **M** নীরব।",
+    "privacyNote": "সব অগ্রগতি ও সেটিং **শুধু আপনার ডিভাইসে** থাকে।",
+    "soundNote": "Web Audio দিয়ে সুর বাজে। সাইলেন্ট মোডে শব্দ বন্ধ থাকতে পারে।",
+    "betaNote": "v001 · Beta — দৈনিক ধারা, অন্তহীন কোড ও অফলাইন ফাইল প্রস্তুত।",
+    "crashMessage": "অপ্রত্যাশিত ত্রুটি হয়েছে। আপনার ডেটা সুরক্ষিত আছে।",
+    "crashReset": "ডেটা রিসেট",
+    "crashReload": "রিলোড"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appTitle": "Satu Tarikan",
+    "appDesc": "Teka-teki minimalis tinta di atas kertas. Isi semua kotak kosong dalam satu garis tanpa mengulang.",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi lama.",
+    "pastUnavailable": "Periksa koneksi lalu buka ulang riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama lalu ikuti petunjuk.",
+    "download": "Unduh HTML offline",
+    "browserUpdates": "Browser memeriksa pembaruan saat halaman dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan pasang pembaruan”. Versi baru berlaku saat dibuka berikutnya.",
+    "downloadHelp": "Menyimpan versi saat ini sebagai HTML offline. Unduhan tidak memperbarui aplikasi terinstal. Unduh lagi setelah memperbarui.",
+    "fixedVersion": "File HTML tidak memperbarui dirinya sendiri meski online. Unduh ulang untuk versi terbaru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika alat kecil ini membantu, semoga Anda juga makin menyukai Taiwan.",
+    "otherApps": "Aplikasi TaiOne lainnya ↗",
+    "otherAppsAria": "Aplikasi TaiOne lainnya (buka di tab baru)",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan pasang pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Sudah versi terbaru.",
+    "updated": "Versi baru akan aktif saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi lalu coba lagi.",
+    "modeAria": "Mode permainan",
+    "modeDaily": "Harian 3",
+    "modeEndless": "Tanpa batas",
+    "streakLabel": "Beruntun",
+    "nextPuzzle": "Baru",
+    "nextLevel": "Lanjut",
+    "soundOn": "Suara",
+    "soundOff": "Bisukan",
+    "hint": "Petunjuk",
+    "reset": "Ulang",
+    "share": "Bagikan",
+    "boardAria": "Papan Satu Tarikan",
+    "controlsAria": "Kontrol",
+    "clearedTitle": "Selesai",
+    "dailyComplete": "3 teka-teki hari ini selesai",
+    "hintShown": "Ikuti garis putus-putus.",
+    "deadEnd": "Jalan buntu — mundur {n} langkah.",
+    "hintUnknown": "Coba mundur satu atau dua langkah.",
+    "alreadySolved": "Sudah selesai.",
+    "shareTitle": "Bagikan hasil",
+    "copyText": "Salin teks",
+    "saveImage": "Simpan gambar",
+    "shareImage": "Bagikan gambar",
+    "copied": "Disalin",
+    "copyFailed": "Pilih teks di atas untuk menyalin.",
+    "savedImage": "Gambar disimpan",
+    "ruleTitle": "Cara main",
+    "rule1": "Mulai dari **lingkaran ganda** dan lewati **semua kotak kosong** dalam satu tarikan tanpa mengulang.",
+    "rule2": "Salah arah? **Geser mundur** di sepanjang garis untuk membatalkan langkah.",
+    "rule3": "**Harian 3** menyajikan teka-teki 4×4, 5×5, dan 6×6 yang sama setiap hari. **Tanpa batas** membuat papan pasti bisa dipecahkan dengan kode berbagi.",
+    "rule4": "Di komputer: seret, klik, atau **panah / WASD**. **Z** mundur, **H** petunjuk, **R** ulang, **M** bisu.",
+    "privacyNote": "Progres dan pengaturan **hanya tersimpan di perangkat Anda**.",
+    "soundNote": "Nada pentatonik via Web Audio. Mode senyap dapat membisukan suara.",
+    "betaNote": "v001 · Beta — teka-teki harian, mode kode, dan file offline siap.",
+    "crashMessage": "Terjadi kesalahan tak terduga. Progres Anda tetap aman.",
+    "crashReset": "Reset data",
+    "crashReload": "Muat ulang"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appTitle": "Một nét vẽ",
+    "appDesc": "Trò chơi giải đố mực trên giấy tối giản. Đi qua mọi ô trống bằng một nét liên tục không lặp lại.",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong tab mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại giữ nguyên.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Trợ giúp",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở menu ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải HTML ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra bản cập nhật mỗi lần mở trang.",
+    "updates": "Để cập nhật ứng dụng đã cài đặt, chọn “Kiểm tra và cài đặt bản cập nhật”. Bản mới áp dụng ở lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại thành tệp HTML ngoại tuyến. Việc tải không cập nhật ứng dụng đã cài. Hãy tải lại sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới.",
+    "author": "TaiOne đọc giống Đài Loan. Nếu bạn thích những công cụ nhỏ này, mong rằng bạn cũng sẽ thêm yêu mến Đài Loan.",
+    "otherApps": "Ứng dụng khác của TaiOne ↗",
+    "otherAppsAria": "Ứng dụng khác của TaiOne (mở tab mới)",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "modeAria": "Chế độ chơi",
+    "modeDaily": "Mỗi ngày 3",
+    "modeEndless": "Vô tận",
+    "streakLabel": "Chuỗi",
+    "nextPuzzle": "Mới",
+    "nextLevel": "Tiếp",
+    "soundOn": "Âm thanh",
+    "soundOff": "Tắt tiếng",
+    "hint": "Gợi ý",
+    "reset": "Làm lại",
+    "share": "Chia sẻ",
+    "boardAria": "Bảng Một nét vẽ",
+    "controlsAria": "Điều khiển",
+    "clearedTitle": "Hoàn thành",
+    "dailyComplete": "Đã xong cả 3 màn hôm nay",
+    "hintShown": "Đi theo đường nét đứt.",
+    "deadEnd": "Đường cụt — lùi lại {n} ô.",
+    "hintUnknown": "Thử lùi lại một hoặc hai ô.",
+    "alreadySolved": "Đã hoàn thành.",
+    "shareTitle": "Chia sẻ kết quả",
+    "copyText": "Sao chép",
+    "saveImage": "Lưu ảnh",
+    "shareImage": "Chia sẻ ảnh",
+    "copied": "Đã sao chép",
+    "copyFailed": "Chọn văn bản phía trên để sao chép.",
+    "savedImage": "Đã lưu ảnh",
+    "ruleTitle": "Cách chơi",
+    "rule1": "Bắt đầu từ **vòng tròn kép** và đi qua **mọi ô trống** bằng một nét không lặp lại.",
+    "rule2": "Đi nhầm? **Kéo ngược lại** theo đường đã vẽ để lùi ngay không cần làm lại.",
+    "rule3": "**Mỗi ngày 3** gồm 3 bảng 4×4, 5×5, 6×6 giống nhau. **Vô tận** tạo bảng luôn có lời giải kèm mã chia sẻ.",
+    "rule4": "Trên máy tính: kéo, nhấp hoặc **phím mũi tên / WASD**. **Z** lùi, **H** gợi ý, **R** làm lại, **M** tắt tiếng.",
+    "privacyNote": "Tiến độ và cài đặt **chỉ lưu trên thiết bị này**.",
+    "soundNote": "Âm ngũ cung bằng Web Audio. Chế độ im lặng có thể tắt âm.",
+    "betaNote": "v001 · Beta — chuỗi ngày, mã vô tận và bản ngoại tuyến sẵn sàng.",
+    "crashMessage": "Đã xảy ra lỗi ngoài ý muốn. Tiến độ vẫn được lưu.",
+    "crashReset": "Đặt lại dữ liệu",
+    "crashReload": "Tải lại"
+  },
+  "th": {
+    "name": "ไทย",
+    "appTitle": "ลากเส้นเดียว",
+    "appDesc": "ปริศนาเส้นหมึกบนกระดาษสไตล์มินิมอล ลากผ่านทุกช่องว่างด้วยเส้นเดียวโดยไม่ซ้ำ",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "otherApps": "แอปอื่นของ TaiOne ↗",
+    "otherAppsAria": "แอปอื่นของ TaiOne (เปิดในแท็บใหม่)",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "modeAria": "โหมดเกม",
+    "modeDaily": "รายวัน 3",
+    "modeEndless": "ไร้ขีดจำกัด",
+    "streakLabel": "ต่อเนื่อง",
+    "nextPuzzle": "ด่านใหม่",
+    "nextLevel": "ถัดไป",
+    "soundOn": "เสียง",
+    "soundOff": "ปิดเสียง",
+    "hint": "คำใบ้",
+    "reset": "เริ่มใหม่",
+    "share": "แชร์",
+    "boardAria": "กระดานลากเส้นเดียว",
+    "controlsAria": "ปุ่มควบคุม",
+    "clearedTitle": "สำเร็จ",
+    "dailyComplete": "ผ่านครบทั้ง 3 ด่านวันนี้แล้ว",
+    "hintShown": "ลากตามเส้นประ",
+    "deadEnd": "ทางตัน — ถอยกลับ {n} ช่อง",
+    "hintUnknown": "ลองถอยกลับสัก 1–2 ช่อง",
+    "alreadySolved": "ผ่านด่านนี้แล้ว",
+    "shareTitle": "แชร์ผลลัพธ์",
+    "copyText": "คัดลอกข้อความ",
+    "saveImage": "บันทึกรูป",
+    "shareImage": "แชร์รูป",
+    "copied": "คัดลอกแล้ว",
+    "copyFailed": "เลือกข้อความด้านบนเพื่อคัดลอก",
+    "savedImage": "บันทึกรูปแล้ว",
+    "ruleTitle": "วิธีเล่น",
+    "rule1": "เริ่มจาก**วงกลมคู่**แล้วลากผ่าน**ทุกช่องว่าง**ด้วยเส้นเดียวโดยไม่ซ้ำ",
+    "rule2": "ลากผิดทาง? **ลากย้อนกลับ**ตามเส้นเดิมได้เลยไม่ต้องเริ่มใหม่",
+    "rule3": "**รายวัน 3** ให้ด่าน 4×4, 5×5 และ 6×6 เหมือนกันทุกวัน **ไร้ขีดจำกัด**สร้างด่านที่มีคำตอบแน่นอนพร้อมรหัสแชร์",
+    "rule4": "บนคอมพิวเตอร์ลาก คลิก หรือใช้**ปุ่มลูกศร / WASD** **Z** ย้อนกลับ **H** คำใบ้ **R** เริ่มใหม่ **M** ปิดเสียง",
+    "privacyNote": "ความคืบหน้าและการตั้งค่า**เก็บไว้ในเครื่องนี้เท่านั้น**",
+    "soundNote": "เสียงเพนทาโทนิกจาก Web Audio โหมดเงียบอาจปิดเสียงได้",
+    "betaNote": "v001 · Beta — ด่านรายวัน โหมดรหัส และไฟล์ออฟไลน์พร้อมใช้งาน",
+    "crashMessage": "เกิดข้อผิดพลาดที่ไม่คาดคิด ข้อมูลของคุณยังปลอดภัย",
+    "crashReset": "รีเซ็ตข้อมูล",
+    "crashReload": "โหลดใหม่"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure deterministic puzzle engine for One-Stroke Path (zero DOM dependencies).
+// Generates 100% solvable Hamiltonian-path grid puzzles via backbite Markov chain
+// followed by endpoint trimming to create balanced, aesthetic stone obstacles.
+(function (root) {
+  const DAILY_SIZES = Object.freeze([4, 5, 6]);
+  const WALL_RANGES = Object.freeze({
+    4: [1, 3],
+    5: [2, 5],
+    6: [4, 8]
+  });
+
+  function hashString(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function next() {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function getLocalDateKey(date = new Date()) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function shiftDateKey(dateKey, deltaDays) {
+    const [y, m, d] = dateKey.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() + deltaDays);
+    return getLocalDateKey(dt);
+  }
+
+  function normalizeSize(size) {
+    const n = Number(size);
+    return DAILY_SIZES.includes(n) ? n : 4;
+  }
+
+  function neighborsOf(idx, size) {
+    const r = Math.floor(idx / size);
+    const c = idx % size;
+    const out = [];
+    if (r > 0) out.push(idx - size);
+    if (r < size - 1) out.push(idx + size);
+    if (c > 0) out.push(idx - 1);
+    if (c < size - 1) out.push(idx + 1);
+    return out;
+  }
+
+  function areAdjacent(a, b, size) {
+    const ar = Math.floor(a / size), ac = a % size;
+    const br = Math.floor(b / size), bc = b % size;
+    return Math.abs(ar - br) + Math.abs(ac - bc) === 1;
+  }
+
+  function buildSnakePath(size) {
+    const path = [];
+    for (let r = 0; r < size; r++) {
+      if (r % 2 === 0) {
+        for (let c = 0; c < size; c++) path.push(r * size + c);
+      } else {
+        for (let c = size - 1; c >= 0; c--) path.push(r * size + c);
+      }
+    }
+    return path;
+  }
+
+  function reverseSlice(arr, start, end) {
+    let i = start, j = end;
+    while (i < j) {
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+      i++;
+      j--;
+    }
+  }
+
+  function backbiteHamiltonian(size, rng, steps) {
+    const path = buildSnakePath(size);
+    const n = path.length;
+    const pos = new Int16Array(n);
+    for (let i = 0; i < n; i++) pos[path[i]] = i;
+
+    for (let s = 0; s < steps; s++) {
+      const atHead = rng() < 0.5;
+      const endCell = atHead ? path[0] : path[n - 1];
+      const adjacentOnPath = atHead ? path[1] : path[n - 2];
+      const nbs = neighborsOf(endCell, size);
+      const candidates = [];
+      for (let i = 0; i < nbs.length; i++) {
+        if (nbs[i] !== adjacentOnPath) candidates.push(nbs[i]);
+      }
+      if (!candidates.length) continue;
+      const target = candidates[Math.floor(rng() * candidates.length)];
+      const idx = pos[target];
+      if (atHead) {
+        reverseSlice(path, 0, idx - 1);
+        for (let i = 0; i < idx; i++) pos[path[i]] = i;
+      } else {
+        reverseSlice(path, idx + 1, n - 1);
+        for (let i = idx + 1; i < n; i++) pos[path[i]] = i;
+      }
+    }
+    if (rng() < 0.5) path.reverse();
+    return path;
+  }
+
+  function countTurns(path, size) {
+    let turns = 0;
+    for (let i = 2; i < path.length; i++) {
+      const dr1 = Math.floor(path[i - 1] / size) - Math.floor(path[i - 2] / size);
+      const dc1 = (path[i - 1] % size) - (path[i - 2] % size);
+      const dr2 = Math.floor(path[i] / size) - Math.floor(path[i - 1] / size);
+      const dc2 = (path[i] % size) - (path[i - 1] % size);
+      if (dr1 !== dr2 || dc1 !== dc2) turns++;
+    }
+    return turns;
+  }
+
+  function scoreCandidate(size, solution, wallsSet) {
+    const turns = countTurns(solution, size);
+    const turnRatio = turns / Math.max(1, solution.length - 2);
+    let innerWalls = 0;
+    for (const w of wallsSet) {
+      const r = Math.floor(w / size), c = w % size;
+      if (r > 0 && r < size - 1 && c > 0 && c < size - 1) innerWalls++;
+    }
+    let degreeSum = 0;
+    for (const cell of solution) {
+      const nbs = neighborsOf(cell, size);
+      for (const nb of nbs) if (!wallsSet.has(nb)) degreeSum++;
+    }
+    const avgDegree = degreeSum / solution.length;
+    // Prefer winding paths with interior stones and natural branching feel.
+    return turnRatio * 2.2 + avgDegree * 0.65 + Math.min(innerWalls, 2) * 0.45;
+  }
+
+  function validatePuzzle(puzzle) {
+    if (!puzzle || !DAILY_SIZES.includes(puzzle.size)) return false;
+    const { size, walls, start, solution } = puzzle;
+    const total = size * size;
+    const wallSet = new Set(walls);
+    if (wallSet.size !== walls.length) return false;
+    for (const w of wallSet) {
+      if (!Number.isInteger(w) || w < 0 || w >= total) return false;
+    }
+    const walkableCount = total - wallSet.size;
+    if (walkableCount < 6 || solution.length !== walkableCount) return false;
+    if (solution[0] !== start || wallSet.has(start)) return false;
+    const seen = new Set();
+    for (let i = 0; i < solution.length; i++) {
+      const cell = solution[i];
+      if (!Number.isInteger(cell) || cell < 0 || cell >= total) return false;
+      if (wallSet.has(cell) || seen.has(cell)) return false;
+      seen.add(cell);
+      if (i > 0 && !areAdjacent(solution[i - 1], cell, size)) return false;
+    }
+    return true;
+  }
+
+  function generatePuzzle(sizeInput, seedKey) {
+    const size = normalizeSize(sizeInput);
+    const seedStr = String(seedKey || `default:${size}`);
+    const rng = mulberry32(hashString(`one-stroke:v1:${size}:${seedStr}`));
+    const [minWalls, maxWalls] = WALL_RANGES[size];
+    const total = size * size;
+    const steps = total * 22;
+
+    let best = null;
+    let bestScore = -Infinity;
+
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const fullPath = backbiteHamiltonian(size, rng, steps);
+      const wallTarget = minWalls + Math.floor(rng() * (maxWalls - minWalls + 1));
+      const headCut = Math.floor(rng() * (wallTarget + 1));
+      const tailCut = wallTarget - headCut;
+      const solution = fullPath.slice(headCut, fullPath.length - tailCut);
+      const walls = [];
+      for (let i = 0; i < headCut; i++) walls.push(fullPath[i]);
+      for (let i = fullPath.length - tailCut; i < fullPath.length; i++) walls.push(fullPath[i]);
+      walls.sort((a, b) => a - b);
+      const wallSet = new Set(walls);
+      const score = scoreCandidate(size, solution, wallSet);
+      if (score > bestScore) {
+        bestScore = score;
+        best = {
+          size,
+          seed: seedStr,
+          walls,
+          start: solution[0],
+          walkable: solution.length,
+          turns: countTurns(solution, size),
+          solution
+        };
+      }
+    }
+
+    if (!validatePuzzle(best)) {
+      const fallbackPath = buildSnakePath(size);
+      const solution = fallbackPath.slice(0, fallbackPath.length - minWalls);
+      const walls = fallbackPath.slice(fallbackPath.length - minWalls).sort((a, b) => a - b);
+      best = {
+        size,
+        seed: seedStr,
+        walls,
+        start: solution[0],
+        walkable: solution.length,
+        turns: countTurns(solution, size),
+        solution
+      };
+    }
+    return best;
+  }
+
+  function getDailyPuzzle(dateKey, index) {
+    const idx = Math.max(0, Math.min(DAILY_SIZES.length - 1, Number(index) || 0));
+    const size = DAILY_SIZES[idx];
+    const seed = `daily:${dateKey}:${idx + 1}`;
+    return {
+      ...generatePuzzle(size, seed),
+      mode: 'daily',
+      dateKey,
+      dailyIndex: idx
+    };
+  }
+
+  function getEndlessPuzzle(size, seed) {
+    const cleanSize = normalizeSize(size);
+    const cleanSeed = normalizeSeed(seed);
+    return {
+      ...generatePuzzle(cleanSize, `endless:${cleanSize}:${cleanSeed}`),
+      mode: 'endless',
+      seedCode: cleanSeed
+    };
+  }
+
+  function normalizeSeed(seed) {
+    const cleaned = String(seed || '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, '')
+      .slice(0, 12);
+    return cleaned || 'A101';
+  }
+
+  function randomSeedCode(rng = Math.random) {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let out = '';
+    for (let i = 0; i < 6; i++) {
+      out += alphabet[Math.floor(rng() * alphabet.length)];
+    }
+    return out;
+  }
+
+  // Solve from the current prefix so Hint works even on alternate valid paths,
+  // and cleanly tells the player how many steps to backtrack if stuck in a dead end.
+  function findCompletionFrom(puzzle, currentPath, nodeBudget = 50000) {
+    const { size, walls, walkable, solution } = puzzle;
+    if (!currentPath.length) return { status: 'solved', path: solution.slice(), backtrackTo: 0 };
+
+    // Fast path: matches the canonical solution prefix.
+    let matchesCanonical = currentPath.length <= solution.length;
+    if (matchesCanonical) {
+      for (let i = 0; i < currentPath.length; i++) {
+        if (currentPath[i] !== solution[i]) {
+          matchesCanonical = false;
+          break;
+        }
+      }
+      if (matchesCanonical) {
+        return { status: 'ok', path: solution.slice(), backtrackTo: currentPath.length - 1 };
+      }
+    }
+
+    const total = size * size;
+    const blocked = new Uint8Array(total);
+    for (const w of walls) blocked[w] = 1;
+    const visited = new Uint8Array(blocked);
+    for (const c of currentPath) visited[c] = 1;
+
+    const targetLen = walkable;
+    const work = currentPath.slice();
+    let visitedCount = currentPath.length;
+    let nodes = 0;
+    let exhausted = false;
+
+    function degree(cell) {
+      let d = 0;
+      const nbs = neighborsOf(cell, size);
+      for (let i = 0; i < nbs.length; i++) {
+        if (!visited[nbs[i]]) d++;
+      }
+      return d;
+    }
+
+    function isRemainingConnected(fromCell) {
+      const need = targetLen - visitedCount;
+      if (need <= 1) return true;
+      const seen = new Uint8Array(total);
+      const queue = new Int16Array(total);
+      let head = 0, tail = 0;
+      queue[tail++] = fromCell;
+      seen[fromCell] = 1;
+      let reached = 0;
+      while (head < tail) {
+        const cur = queue[head++];
+        const nbs = neighborsOf(cur, size);
+        for (let i = 0; i < nbs.length; i++) {
+          const nb = nbs[i];
+          if (!visited[nb] && !seen[nb]) {
+            seen[nb] = 1;
+            queue[tail++] = nb;
+            reached++;
+          }
+        }
+      }
+      return reached === need;
+    }
+
+    function dfs(cell) {
+      if (visitedCount === targetLen) return true;
+      if (++nodes > nodeBudget) {
+        exhausted = true;
+        return false;
+      }
+      if (!isRemainingConnected(cell)) return false;
+
+      const nbs = neighborsOf(cell, size).filter(nb => !visited[nb]);
+      if (!nbs.length) return false;
+      // Warnsdorff order: explore tighter cells first.
+      nbs.sort((a, b) => degree(a) - degree(b));
+
+      // Prune if two or more unvisited cells other than the target become dead ends (degree 0).
+      for (let i = 0; i < nbs.length; i++) {
+        const nb = nbs[i];
+        visited[nb] = 1;
+        visitedCount++;
+        work.push(nb);
+        if (dfs(nb)) return true;
+        work.pop();
+        visitedCount--;
+        visited[nb] = 0;
+        if (exhausted) return false;
+      }
+      return false;
+    }
+
+    if (visitedCount === targetLen) return { status: 'solved', path: work, backtrackTo: work.length - 1 };
+    if (dfs(currentPath[currentPath.length - 1])) {
+      return { status: 'ok', path: work, backtrackTo: currentPath.length - 1 };
+    }
+    if (exhausted) {
+      // Fallback: find deepest matching prefix of canonical solution.
+      let common = 0;
+      while (common < currentPath.length && common < solution.length && currentPath[common] === solution[common]) {
+        common++;
+      }
+      return { status: 'unknown', path: solution.slice(), backtrackTo: Math.max(0, common - 1) };
+    }
+
+    // Confirmed dead end: compute the deepest index along currentPath that still leads to canonical solution or is solvable.
+    let bestBacktrack = 0;
+    for (let k = currentPath.length - 1; k >= 1; k--) {
+      if (k <= solution.length) {
+        let same = true;
+        for (let i = 0; i < k; i++) {
+          if (currentPath[i] !== solution[i]) { same = false; break; }
+        }
+        if (same) {
+          bestBacktrack = k - 1;
+          break;
+        }
+      }
+    }
+    return { status: 'deadend', path: null, backtrackTo: bestBacktrack };
+  }
+
+  // Computes step interpolation between two cells when dragging fast diagonally/across cells.
+  function gridStepBetween(prevIdx, nextIdx, size) {
+    if (prevIdx === nextIdx) return [];
+    const pr = Math.floor(prevIdx / size), pc = prevIdx % size;
+    const nr = Math.floor(nextIdx / size), nc = nextIdx % size;
+    const dr = nr - pr;
+    const dc = nc - pc;
+    if (Math.abs(dr) + Math.abs(dc) === 1) return [nextIdx];
+    const steps = [];
+    let r = pr, c = pc;
+    while (r !== nr || c !== nc) {
+      if (Math.abs(nr - r) >= Math.abs(nc - c) && r !== nr) {
+        r += Math.sign(nr - r);
+      } else if (c !== nc) {
+        c += Math.sign(nc - c);
+      } else {
+        r += Math.sign(nr - r);
+      }
+      steps.push(r * size + c);
+    }
+    return steps;
+  }
+
+  function computeDailyStreak(dailyMap, todayKey) {
+    const isAllClear = key => {
+      const rec = dailyMap?.[key];
+      return Array.isArray(rec?.cleared) &&
+        rec.cleared.length === DAILY_SIZES.length &&
+        rec.cleared.every(Boolean);
+    };
+    let streak = 0;
+    let cursor = isAllClear(todayKey) ? todayKey : shiftDateKey(todayKey, -1);
+    for (let guard = 0; guard < 3650; guard++) {
+      if (!isAllClear(cursor)) break;
+      streak++;
+      cursor = shiftDateKey(cursor, -1);
+    }
+    return streak;
+  }
+
+  function formatDuration(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    if (s < 60) return `${s}s`;
+    const m = Math.floor(s / 60);
+    const rem = String(s % 60).padStart(2, '0');
+    return `${m}:${rem}`;
+  }
+
+  function formatShareText({ mode, dateKey, dailyCleared, dailyStats, streak, puzzle, elapsedSec, backtracks, url }) {
+    const baseUrl = url || 'https://peterkuo.github.io/one-stroke/';
+    if (mode === 'daily') {
+      const count = DAILY_SIZES.reduce((sum, _, i) => sum + (dailyCleared?.[i] ? 1 : 0), 0);
+      const lines = [
+        `One-Stroke Path · ${dateKey}`,
+        `Daily ${count}/3 · Streak ${streak}`
+      ];
+      for (let i = 0; i < DAILY_SIZES.length; i++) {
+        const size = DAILY_SIZES[i];
+        const done = Boolean(dailyCleared?.[i]);
+        const stat = dailyStats?.[i];
+        const mark = done ? '■' : '□';
+        const detail = done && stat ? `  ${formatDuration(stat.seconds)} · ↩${stat.backtracks}` : '';
+        lines.push(`${i + 1}  ${size}×${size}  ${mark}${detail}`);
+      }
+      lines.push(baseUrl);
+      return lines.join('\n');
+    }
+    const cleanUrl = baseUrl.split('#')[0] + `#mode=endless&size=${puzzle.size}&seed=${encodeURIComponent(puzzle.seedCode || '')}`;
+    const lines = [
+      `One-Stroke Path · Endless ${puzzle.size}×${puzzle.size}`,
+      `Seed ${puzzle.seedCode || ''} · ${formatDuration(elapsedSec)} · ↩${backtracks || 0}`,
+      cleanUrl
+    ];
+    return lines.join('\n');
+  }
+
+  function parseHashParams(hash) {
+    const raw = String(hash || '').replace(/^#/, '');
+    if (!raw) return null;
+    const params = new URLSearchParams(raw);
+    const mode = params.get('mode');
+    if (mode === 'daily') return { mode: 'daily' };
+    if (mode === 'endless') {
+      const size = normalizeSize(params.get('size'));
+      const rawSeed = params.get('seed');
+      return {
+        mode: 'endless',
+        size,
+        seed: rawSeed ? normalizeSeed(rawSeed) : null
+      };
+    }
+    return null;
+  }
+
+  const api = {
+    DAILY_SIZES,
+    WALL_RANGES,
+    hashString,
+    mulberry32,
+    getLocalDateKey,
+    shiftDateKey,
+    normalizeSize,
+    normalizeSeed,
+    randomSeedCode,
+    neighborsOf,
+    areAdjacent,
+    validatePuzzle,
+    generatePuzzle,
+    getDailyPuzzle,
+    getEndlessPuzzle,
+    findCompletionFrom,
+    gridStepBetween,
+    computeDailyStreak,
+    formatDuration,
+    formatShareText,
+    parseHashParams
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.OneStrokeEngine = api;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+'use strict';
+
+(() => {
+  const E = window.OneStrokeEngine;
+  const STORAGE_KEY = 'one-stroke:state:v1';
+  const LANG_KEY = 'one-stroke:lang';
+  const SCHEMA_VERSION = 1;
+  const SITE_URL = 'https://peterkuo.github.io/one-stroke/';
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51, 1567.98, 1760.00];
+
+  // Global error escape hatch: never trap the user on a dead screen.
+  let crashShown = false;
+  function showCrashBar() {
+    if (crashShown) return;
+    crashShown = true;
+    const bar = document.getElementById('crashBar');
+    if (bar) bar.hidden = false;
+  }
+  window.addEventListener('error', showCrashBar);
+  window.addEventListener('unhandledrejection', showCrashBar);
+
+  function safeStorageGet(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  function safeStorageSet(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function safeStorageRemove(key) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      // Restricted storage mode.
+    }
+  }
+
+  function defaultStore() {
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      sound: true,
+      mode: 'daily',
+      dailyIndex: 0,
+      endlessSize: 4,
+      endlessSeed: E.randomSeedCode(),
+      endlessCleared: 0,
+      daily: {},
+      activeRun: null
+    };
+  }
+
+  function loadStore() {
+    const raw = safeStorageGet(STORAGE_KEY);
+    if (!raw) return defaultStore();
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaultStore();
+      const base = defaultStore();
+      base.sound = typeof parsed.sound === 'boolean' ? parsed.sound : true;
+      base.mode = parsed.mode === 'endless' ? 'endless' : 'daily';
+      base.dailyIndex = [0, 1, 2].includes(parsed.dailyIndex) ? parsed.dailyIndex : 0;
+      base.endlessSize = E.normalizeSize(parsed.endlessSize);
+      base.endlessSeed = parsed.endlessSeed ? E.normalizeSeed(parsed.endlessSeed) : base.endlessSeed;
+      base.endlessCleared = Number.isFinite(parsed.endlessCleared) && parsed.endlessCleared >= 0
+        ? Math.floor(parsed.endlessCleared) : 0;
+      if (parsed.daily && typeof parsed.daily === 'object' && !Array.isArray(parsed.daily)) {
+        const cleanDaily = {};
+        for (const [k, v] of Object.entries(parsed.daily)) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v || typeof v !== 'object') continue;
+          const cleared = Array.isArray(v.cleared)
+            ? [Boolean(v.cleared[0]), Boolean(v.cleared[1]), Boolean(v.cleared[2])]
+            : [false, false, false];
+          const stats = Array.isArray(v.stats)
+            ? v.stats.slice(0, 3).map(s => s && typeof s === 'object'
+              ? { seconds: Math.max(0, Math.floor(Number(s.seconds) || 0)), backtracks: Math.max(0, Math.floor(Number(s.backtracks) || 0)) }
+              : null)
+            : [null, null, null];
+          while (stats.length < 3) stats.push(null);
+          cleanDaily[k] = { cleared, stats };
+        }
+        base.daily = cleanDaily;
+      }
+      if (parsed.activeRun && typeof parsed.activeRun === 'object' && Array.isArray(parsed.activeRun.path)) {
+        base.activeRun = {
+          key: String(parsed.activeRun.key || ''),
+          path: parsed.activeRun.path.filter(n => Number.isInteger(n) && n >= 0 && n < 36),
+          backtracks: Math.max(0, Math.floor(Number(parsed.activeRun.backtracks) || 0)),
+          elapsedSec: Math.max(0, Math.floor(Number(parsed.activeRun.elapsedSec) || 0))
+        };
+      }
+      return base;
+    } catch {
+      return defaultStore();
+    }
+  }
+
+  function saveStore() {
+    store.schemaVersion = SCHEMA_VERSION;
+    safeStorageSet(STORAGE_KEY, JSON.stringify(store));
+  }
+
+  // Synthesized pentatonic chimes (strictly on user interaction; zero silent keepalive audio).
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!store.sound) return null;
+    try {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    } catch {
+      return null;
+    }
+  }
+
+  function playStepNote(stepIndex, totalSteps) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const ratio = totalSteps > 2 ? (stepIndex - 1) / (totalSteps - 1) : 0;
+      const noteIdx = Math.min(PENTATONIC.length - 1, Math.max(0, Math.floor(ratio * PENTATONIC.length)));
+      const freq = PENTATONIC[noteIdx];
+
+      const osc = ctx.createOscillator();
+      const harm = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const harmGain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      harm.type = 'triangle';
+      harm.frequency.setValueAtTime(freq * 2, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.11, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+
+      harmGain.gain.setValueAtTime(0.0001, now);
+      harmGain.gain.exponentialRampToValueAtTime(0.018, now + 0.005);
+      harmGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+
+      osc.connect(gain);
+      harm.connect(harmGain);
+      harmGain.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      harm.start(now);
+      osc.stop(now + 0.18);
+      harm.stop(now + 0.1);
+    } catch {
+      // Ignore audio failures on restricted contexts.
+    }
+  }
+
+  function playBackNote() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(360, now);
+      osc.frequency.exponentialRampToValueAtTime(290, now + 0.07);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.045, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.095);
+    } catch {
+      // Ignore.
+    }
+  }
+
+  function playClearChord() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      const notes = [523.25, 659.25, 783.99, 880.0, 1046.5];
+      notes.forEach((freq, i) => {
+        const start = ctx.currentTime + i * 0.075;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.085, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.42);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.45);
+      });
+    } catch {
+      // Ignore.
+    }
+  }
+
+  // Localization helpers.
+  let currentLang = 'en';
+  function getWords() {
+    return messages[currentLang] || messages.en;
+  }
+
+  function resolveInitialLang() {
+    const params = new URLSearchParams(location.search);
+    const paramLang = matchLanguage(params.get('lang'));
+    if (paramLang) return paramLang;
+    const saved = matchLanguage(safeStorageGet(LANG_KEY));
+    if (saved) return saved;
+    return detectLanguage(navigator.languages, navigator.language);
+  }
+
+  function setRichText(el, raw) {
+    el.replaceChildren();
+    const parts = String(raw || '').split(/(\*\*[^*]+\*\*)/g);
+    for (const part of parts) {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        const strong = document.createElement('strong');
+        strong.textContent = part.slice(2, -2);
+        el.append(strong);
+      } else if (part) {
+        el.append(document.createTextNode(part));
+      }
+    }
+  }
+
+  function applyLanguage(lang) {
+    currentLang = Object.hasOwn(messages, lang) ? lang : 'en';
+    const t = getWords();
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+    document.title = t.appTitle;
+
+    for (const el of document.querySelectorAll('[data-text]')) {
+      const key = el.dataset.text;
+      if (t[key]) el.textContent = t[key];
+    }
+    for (const el of document.querySelectorAll('[data-rich]')) {
+      const key = el.dataset.rich;
+      if (t[key]) setRichText(el, t[key]);
+    }
+
+    const langSel = document.getElementById('language');
+    if (langSel) {
+      langSel.setAttribute('aria-label', t.language);
+      const autoOpt = langSel.querySelector('option[value="auto"]');
+      if (autoOpt) autoOpt.textContent = t.auto;
+      const savedPref = matchLanguage(safeStorageGet(LANG_KEY));
+      const urlPref = matchLanguage(new URLSearchParams(location.search).get('lang'));
+      langSel.value = urlPref ? urlPref : (savedPref || 'auto');
+    }
+
+    document.getElementById('help')?.setAttribute('aria-label', t.help);
+    document.getElementById('close')?.setAttribute('aria-label', t.close);
+    document.getElementById('shareClose')?.setAttribute('aria-label', t.close);
+    document.getElementById('modeTabs')?.setAttribute('aria-label', t.modeAria);
+    document.getElementById('boardSvg')?.setAttribute('aria-label', t.boardAria);
+    document.querySelector('.controls')?.setAttribute('aria-label', t.controlsAria);
+    const otherApps = document.getElementById('otherApps');
+    if (otherApps) otherApps.setAttribute('aria-label', t.otherAppsAria);
+
+    const soundLabel = document.getElementById('soundLabel');
+    if (soundLabel) soundLabel.textContent = store.sound ? t.soundOn : t.soundOff;
+
+    updateStatusText();
+    updateClearBanner();
+    updateHeaderIndicators();
+  }
+
+  function buildLanguageSelect() {
+    const sel = document.getElementById('language');
+    if (!sel) return;
+    sel.replaceChildren();
+    const autoOpt = document.createElement('option');
+    autoOpt.value = 'auto';
+    autoOpt.textContent = getWords().auto;
+    sel.append(autoOpt);
+    for (const [code, data] of Object.entries(messages)) {
+      const opt = document.createElement('option');
+      opt.value = code;
+      opt.textContent = data.name;
+      sel.append(opt);
+    }
+    sel.addEventListener('change', () => {
+      if (sel.value === 'auto') {
+        safeStorageRemove(LANG_KEY);
+        applyLanguage(detectLanguage(navigator.languages, navigator.language));
+      } else {
+        safeStorageSet(LANG_KEY, sel.value);
+        applyLanguage(sel.value);
+      }
+    });
+  }
+
+  // Toast helper (fixed overlay, never shifts layout).
+  let toastTimer = null;
+  function showToast(text) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = text;
+    el.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.classList.remove('is-visible');
+    }, 1800);
+  }
+
+  // DOM references.
+  const dom = {
+    versionNum: document.getElementById('versionNum'),
+    modeDaily: document.getElementById('modeDaily'),
+    modeEndless: document.getElementById('modeEndless'),
+    streakVal: document.getElementById('streakVal'),
+    dailyBar: document.getElementById('dailyBar'),
+    dailyBtns: [
+      document.getElementById('daily0'),
+      document.getElementById('daily1'),
+      document.getElementById('daily2')
+    ],
+    endlessBar: document.getElementById('endlessBar'),
+    sizeBtns: [
+      document.getElementById('size4'),
+      document.getElementById('size5'),
+      document.getElementById('size6')
+    ],
+    seedTag: document.getElementById('seedTag'),
+    nextEndless: document.getElementById('nextEndless'),
+    progressText: document.getElementById('progressText'),
+    timerText: document.getElementById('timerText'),
+    hintStatus: document.getElementById('hintStatus'),
+    boardFrame: document.getElementById('boardFrame'),
+    boardSvg: document.getElementById('boardSvg'),
+    clearBanner: document.getElementById('clearBanner'),
+    clearTitle: document.getElementById('clearTitle'),
+    clearStats: document.getElementById('clearStats'),
+    clearShareBtn: document.getElementById('clearShareBtn'),
+    clearNextBtn: document.getElementById('clearNextBtn'),
+    soundBtn: document.getElementById('soundBtn'),
+    soundIconOn: document.getElementById('soundIconOn'),
+    soundIconOff: document.getElementById('soundIconOff'),
+    soundLabel: document.getElementById('soundLabel'),
+    hintBtn: document.getElementById('hintBtn'),
+    resetBtn: document.getElementById('resetBtn'),
+    shareBtn: document.getElementById('shareBtn'),
+    helpBtn: document.getElementById('help'),
+    helpDialog: document.getElementById('helpDialog'),
+    shareDialog: document.getElementById('shareDialog'),
+    shareCanvas: document.getElementById('shareCanvas'),
+    shareText: document.getElementById('shareText'),
+    copyShareBtn: document.getElementById('copyShareBtn'),
+    saveShareImgBtn: document.getElementById('saveShareImgBtn'),
+    crashReset: document.getElementById('crashReset'),
+    crashReload: document.getElementById('crashReload')
+  };
+
+  // Runtime state.
+  let store = loadStore();
+  let todayKey = E.getLocalDateKey();
+  let puzzle = null;
+  let path = [];
+  let backtracks = 0;
+  let elapsedSec = 0;
+  let timerId = null;
+  let cleared = false;
+  let dragging = false;
+  let activePointerId = null;
+  let hintCells = [];
+  let backtrackHighlight = -1;
+  let hintMessageState = null; // { kind: 'ok'|'warn'|'muted', key, n }
+
+  // Cached SVG element references for silky incremental rendering.
+  const tileRects = new Map();
+  let wallSet = new Set();
+  let pathEl = null;
+  let hintEl = null;
+  let headEl = null;
+  let backtrackRingEl = null;
+  let boardGeom = { size: 4, pad: 12, gap: 8, cell: 78, view: 360 };
+
+  function currentPuzzleKey() {
+    if (puzzle.mode === 'daily') return `daily:${puzzle.dateKey}:${puzzle.dailyIndex}`;
+    return `endless:${puzzle.size}:${puzzle.seedCode}`;
+  }
+
+  function ensureDailyRecord(dateKey) {
+    if (!store.daily[dateKey]) {
+      store.daily[dateKey] = {
+        cleared: [false, false, false],
+        stats: [null, null, null]
+      };
+    }
+    return store.daily[dateKey];
+  }
+
+  function syncActiveRun() {
+    if (!puzzle) return;
+    if (cleared) {
+      store.activeRun = null;
+    } else {
+      store.activeRun = {
+        key: currentPuzzleKey(),
+        path: path.slice(),
+        backtracks,
+        elapsedSec
+      };
+    }
+    saveStore();
+  }
+
+  function stopTimer() {
+    if (timerId !== null) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+  }
+
+  function startTimerIfNeeded() {
+    if (cleared || timerId !== null || path.length <= 1) return;
+    timerId = setInterval(() => {
+      if (document.visibilityState === 'hidden' || cleared) return;
+      elapsedSec++;
+      updateTelemetry();
+      if (elapsedSec % 5 === 0) syncActiveRun();
+    }, 1000);
+  }
+
+  function clearHint() {
+    hintCells = [];
+    backtrackHighlight = -1;
+    hintMessageState = null;
+    updateHintOverlay();
+    updateStatusText();
+  }
+
+  function updateStatusText() {
+    const el = dom.hintStatus;
+    if (!el) return;
+    el.className = 'hint-status';
+    if (!hintMessageState) {
+      el.textContent = '';
+      return;
+    }
+    const t = getWords();
+    if (hintMessageState.kind === 'ok') el.classList.add('is-ok');
+    if (hintMessageState.kind === 'warn') el.classList.add('is-warn');
+    let text = t[hintMessageState.key] || '';
+    if (hintMessageState.n !== undefined) text = text.replace('{n}', String(hintMessageState.n));
+    el.textContent = text;
+  }
+
+  function updateTelemetry() {
+    dom.progressText.textContent = `${path.length} / ${puzzle.walkable}`;
+    dom.timerText.textContent = E.formatDuration(elapsedSec);
+  }
+
+  function updateHeaderIndicators() {
+    const isDaily = store.mode === 'daily';
+    dom.modeDaily.setAttribute('aria-selected', String(isDaily));
+    dom.modeEndless.setAttribute('aria-selected', String(!isDaily));
+    dom.dailyBar.hidden = !isDaily;
+    dom.endlessBar.hidden = isDaily;
+
+    const streak = E.computeDailyStreak(store.daily, todayKey);
+    dom.streakVal.textContent = String(streak);
+
+    const rec = store.daily[todayKey];
+    dom.dailyBtns.forEach((btn, i) => {
+      const done = Boolean(rec?.cleared?.[i]);
+      btn.setAttribute('aria-pressed', String(isDaily && store.dailyIndex === i));
+      btn.classList.toggle('is-cleared', done);
+    });
+
+    dom.sizeBtns.forEach(btn => {
+      const s = Number(btn.dataset.size);
+      btn.setAttribute('aria-pressed', String(!isDaily && store.endlessSize === s));
+    });
+
+    if (puzzle?.mode === 'endless') {
+      dom.seedTag.textContent = `#${puzzle.seedCode}`;
+    }
+  }
+
+  function updateSoundUI() {
+    dom.soundBtn.setAttribute('aria-pressed', String(store.sound));
+    dom.soundIconOn.hidden = !store.sound;
+    dom.soundIconOff.hidden = store.sound;
+    const t = getWords();
+    dom.soundLabel.textContent = store.sound ? t.soundOn : t.soundOff;
+  }
+
+  function updateClearBanner() {
+    if (!cleared) {
+      dom.clearBanner.hidden = true;
+      return;
+    }
+    const t = getWords();
+    const rec = store.daily[todayKey];
+    const allDailyDone = puzzle.mode === 'daily' && rec?.cleared?.every(Boolean);
+    dom.clearTitle.textContent = allDailyDone ? t.dailyComplete : t.clearedTitle;
+    dom.clearStats.textContent = `${E.formatDuration(elapsedSec)} · ↩${backtracks}`;
+    dom.clearBanner.hidden = false;
+  }
+
+  function computeGeom(size) {
+    const view = 360;
+    const pad = 12;
+    const gap = size === 4 ? 10 : size === 5 ? 8 : 7;
+    const cell = (view - pad * 2 - gap * (size - 1)) / size;
+    return { size, pad, gap, cell, view };
+  }
+
+  function cellCenter(idx) {
+    const { size, pad, gap, cell } = boardGeom;
+    const r = Math.floor(idx / size);
+    const c = idx % size;
+    return [pad + c * (cell + gap) + cell / 2, pad + r * (cell + gap) + cell / 2];
+  }
+
+  function cellOrigin(idx) {
+    const { size, pad, gap, cell } = boardGeom;
+    const r = Math.floor(idx / size);
+    const c = idx % size;
+    return [pad + c * (cell + gap), pad + r * (cell + gap)];
+  }
+
+  function svgEl(tag, attrs = {}) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      node.setAttribute(k, String(v));
+    }
+    return node;
+  }
+
+  function renderBoardBase() {
+    boardGeom = computeGeom(puzzle.size);
+    wallSet = new Set(puzzle.walls);
+    tileRects.clear();
+
+    const svg = dom.boardSvg;
+    svg.replaceChildren();
+    svg.setAttribute('viewBox', `0 0 ${boardGeom.view} ${boardGeom.view}`);
+
+    const tilesLayer = svgEl('g', { id: 'tilesLayer' });
+    const radius = Math.max(8, Math.round(boardGeom.cell * 0.16));
+
+    for (let i = 0; i < puzzle.size * puzzle.size; i++) {
+      const [x, y] = cellOrigin(i);
+      const isWall = wallSet.has(i);
+      const rect = svgEl('rect', {
+        x: x.toFixed(2),
+        y: y.toFixed(2),
+        width: boardGeom.cell.toFixed(2),
+        height: boardGeom.cell.toFixed(2),
+        rx: radius,
+        ry: radius,
+        fill: isWall ? 'var(--wall)' : 'var(--tile)',
+        class: isWall ? 'tile-rect is-wall' : 'tile-rect'
+      });
+      tilesLayer.append(rect);
+      tileRects.set(i, rect);
+
+      if (isWall) {
+        const [cx, cy] = cellCenter(i);
+        const s = boardGeom.cell * 0.13;
+        tilesLayer.append(svgEl('line', {
+          x1: (cx - s).toFixed(2), y1: (cy - s).toFixed(2),
+          x2: (cx + s).toFixed(2), y2: (cy + s).toFixed(2),
+          stroke: 'var(--wall-mark)', 'stroke-width': 2.4, 'stroke-linecap': 'round'
+        }));
+        tilesLayer.append(svgEl('line', {
+          x1: (cx + s).toFixed(2), y1: (cy - s).toFixed(2),
+          x2: (cx - s).toFixed(2), y2: (cy + s).toFixed(2),
+          stroke: 'var(--wall-mark)', 'stroke-width': 2.4, 'stroke-linecap': 'round'
+        }));
+      }
+    }
+    svg.append(tilesLayer);
+
+    // Subtle hint guide layer underneath head node.
+    hintEl = svgEl('polyline', {
+      class: 'hint-path',
+      'stroke-width': (boardGeom.cell * 0.16).toFixed(2),
+      points: ''
+    });
+    svg.append(hintEl);
+
+    // Main continuous ink stroke.
+    pathEl = svgEl('polyline', {
+      class: 'stroke-path',
+      'stroke-width': (boardGeom.cell * 0.28).toFixed(2),
+      points: ''
+    });
+    svg.append(pathEl);
+
+    // Start marker (double concentric ink ring).
+    const [sx, sy] = cellCenter(puzzle.start);
+    const startGroup = svgEl('g', { 'pointer-events': 'none' });
+    startGroup.append(svgEl('circle', {
+      cx: sx.toFixed(2), cy: sy.toFixed(2),
+      r: (boardGeom.cell * 0.24).toFixed(2),
+      fill: 'var(--accent-deep)'
+    }));
+    startGroup.append(svgEl('circle', {
+      cx: sx.toFixed(2), cy: sy.toFixed(2),
+      r: (boardGeom.cell * 0.105).toFixed(2),
+      fill: 'var(--surface)'
+    }));
+    svg.append(startGroup);
+
+    // Backtrack warning ring (only visible when dead end detected via Hint).
+    backtrackRingEl = svgEl('circle', {
+      class: 'backtrack-ring',
+      r: (boardGeom.cell * 0.34).toFixed(2),
+      visibility: 'hidden'
+    });
+    svg.append(backtrackRingEl);
+
+    // Active pen head.
+    headEl = svgEl('circle', {
+      class: 'head-node',
+      cx: sx.toFixed(2), cy: sy.toFixed(2),
+      r: (boardGeom.cell * 0.16).toFixed(2),
+      fill: 'var(--accent-deep)',
+      stroke: 'var(--surface)',
+      'stroke-width': '3',
+      'pointer-events': 'none'
+    });
+    svg.append(headEl);
+
+    updatePathVisuals();
+    updateHintOverlay();
+  }
+
+  function updatePathVisuals(popCell = -1) {
+    const visited = new Set(path);
+    for (const [idx, rect] of tileRects.entries()) {
+      if (wallSet.has(idx)) continue;
+      rect.setAttribute('fill', visited.has(idx) ? 'var(--tile-visited)' : 'var(--tile)');
+      if (idx === popCell) {
+        rect.classList.remove('is-pop');
+        void rect.getBoundingClientRect();
+        rect.classList.add('is-pop');
+      }
+    }
+
+    const pts = path.map(idx => cellCenter(idx).map(v => v.toFixed(2)).join(',')).join(' ');
+    pathEl.setAttribute('points', pts);
+    pathEl.classList.toggle('is-cleared', cleared);
+
+    const last = path[path.length - 1];
+    const [hx, hy] = cellCenter(last);
+    headEl.setAttribute('cx', hx.toFixed(2));
+    headEl.setAttribute('cy', hy.toFixed(2));
+    headEl.setAttribute('visibility', path.length > 1 || cleared ? 'visible' : 'hidden');
+
+    updateTelemetry();
+  }
+
+  function updateHintOverlay() {
+    if (!hintEl || !backtrackRingEl) return;
+    if (hintCells.length >= 2) {
+      hintEl.setAttribute('points', hintCells.map(idx => cellCenter(idx).map(v => v.toFixed(2)).join(',')).join(' '));
+    } else {
+      hintEl.setAttribute('points', '');
+    }
+    if (backtrackHighlight >= 0) {
+      const [bx, by] = cellCenter(backtrackHighlight);
+      backtrackRingEl.setAttribute('cx', bx.toFixed(2));
+      backtrackRingEl.setAttribute('cy', by.toFixed(2));
+      backtrackRingEl.setAttribute('visibility', 'visible');
+    } else {
+      backtrackRingEl.setAttribute('visibility', 'hidden');
+    }
+  }
+
+  function loadPuzzle({ mode, dailyIndex, size, seed, preserveRun = true }) {
+    stopTimer();
+    dragging = false;
+    activePointerId = null;
+    todayKey = E.getLocalDateKey();
+
+    if (mode === 'daily') {
+      store.mode = 'daily';
+      store.dailyIndex = Math.max(0, Math.min(2, Number(dailyIndex) || 0));
+      puzzle = E.getDailyPuzzle(todayKey, store.dailyIndex);
+    } else {
+      store.mode = 'endless';
+      store.endlessSize = E.normalizeSize(size ?? store.endlessSize);
+      store.endlessSeed = E.normalizeSeed(seed ?? store.endlessSeed);
+      puzzle = E.getEndlessPuzzle(store.endlessSize, store.endlessSeed);
+    }
+
+    path = [puzzle.start];
+    backtracks = 0;
+    elapsedSec = 0;
+    cleared = false;
+
+    const key = currentPuzzleKey();
+    if (preserveRun && store.activeRun && store.activeRun.key === key && store.activeRun.path.length > 1) {
+      const candidate = store.activeRun.path;
+      const valid = candidate[0] === puzzle.start &&
+        candidate.every((cell, i) =>
+          cell >= 0 && cell < puzzle.size * puzzle.size &&
+          !puzzle.walls.includes(cell) &&
+          candidate.indexOf(cell) === i &&
+          (i === 0 || E.areAdjacent(candidate[i - 1], cell, puzzle.size))
+        );
+      if (valid) {
+        path = candidate.slice();
+        backtracks = store.activeRun.backtracks || 0;
+        elapsedSec = store.activeRun.elapsedSec || 0;
+      }
+    } else if (puzzle.mode === 'daily' && store.daily[todayKey]?.cleared?.[puzzle.dailyIndex]) {
+      // Show completed daily board softly if returning to an already cleared stage.
+      path = puzzle.solution.slice();
+      const stat = store.daily[todayKey].stats?.[puzzle.dailyIndex];
+      elapsedSec = stat?.seconds || 0;
+      backtracks = stat?.backtracks || 0;
+      cleared = true;
+    }
+
+    saveStore();
+    renderBoardBase();
+    clearHint();
+    updateHeaderIndicators();
+    updateClearBanner();
+    startTimerIfNeeded();
+  }
+
+  function handleCleared() {
+    cleared = true;
+    dragging = false;
+    stopTimer();
+    clearHint();
+    playClearChord();
+
+    if (puzzle.mode === 'daily') {
+      const rec = ensureDailyRecord(puzzle.dateKey);
+      const prevStat = rec.stats[puzzle.dailyIndex];
+      rec.cleared[puzzle.dailyIndex] = true;
+      if (!prevStat || elapsedSec < prevStat.seconds || (elapsedSec === prevStat.seconds && backtracks < prevStat.backtracks)) {
+        rec.stats[puzzle.dailyIndex] = { seconds: elapsedSec, backtracks };
+      }
+    } else {
+      store.endlessCleared = (store.endlessCleared || 0) + 1;
+    }
+
+    store.activeRun = null;
+    saveStore();
+    updatePathVisuals(path[path.length - 1]);
+    updateHeaderIndicators();
+    updateClearBanner();
+  }
+
+  function attemptStepTo(cell) {
+    if (cleared || cell < 0 || cell >= puzzle.size * puzzle.size || wallSet.has(cell)) return false;
+    const head = path[path.length - 1];
+    if (cell === head) return false;
+
+    const existingIdx = path.indexOf(cell);
+    if (existingIdx !== -1) {
+      // Seamless backtrack to an earlier tile on the current line.
+      if (existingIdx < path.length - 1) {
+        const removed = path.length - 1 - existingIdx;
+        path.length = existingIdx + 1;
+        backtracks += removed;
+        playBackNote();
+        clearHint();
+        updatePathVisuals(cell);
+        syncActiveRun();
+        return true;
+      }
+      return false;
+    }
+
+    if (!E.areAdjacent(head, cell, puzzle.size)) return false;
+    path.push(cell);
+    clearHint();
+    updatePathVisuals(cell);
+    startTimerIfNeeded();
+
+    if (path.length === puzzle.walkable) {
+      handleCleared();
+    } else {
+      playStepNote(path.length, puzzle.walkable);
+      syncActiveRun();
+    }
+    return true;
+  }
+
+  function moveAlongSteps(targetCell) {
+    if (cleared || targetCell < 0 || targetCell >= puzzle.size * puzzle.size) return;
+    const head = path[path.length - 1];
+    if (targetCell === head) return;
+    const existingIdx = path.indexOf(targetCell);
+    if (existingIdx !== -1 && existingIdx < path.length - 1) {
+      attemptStepTo(targetCell);
+      return;
+    }
+    const steps = E.gridStepBetween(head, targetCell, puzzle.size);
+    for (const s of steps) {
+      if (wallSet.has(s)) break;
+      const moved = attemptStepTo(s);
+      if (!moved || cleared) break;
+    }
+  }
+
+  function cellFromPointerEvent(event) {
+    const rect = dom.boardSvg.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return -1;
+    const vx = ((event.clientX - rect.left) / rect.width) * boardGeom.view;
+    const vy = ((event.clientY - rect.top) / rect.height) * boardGeom.view;
+    const { size, pad, gap, cell } = boardGeom;
+    const stride = cell + gap;
+    const col = Math.floor((vx - pad + gap * 0.45) / stride);
+    const row = Math.floor((vy - pad + gap * 0.45) / stride);
+    if (col < 0 || col >= size || row < 0 || row >= size) return -1;
+    return row * size + col;
+  }
+
+  function bindBoardEvents() {
+    const svg = dom.boardSvg;
+    svg.addEventListener('pointerdown', event => {
+      if (event.button !== undefined && event.button !== 0 && event.pointerType === 'mouse') return;
+      ensureAudio();
+      if (cleared) return;
+      const cell = cellFromPointerEvent(event);
+      if (cell < 0 || wallSet.has(cell)) return;
+
+      const head = path[path.length - 1];
+      const onPathIdx = path.indexOf(cell);
+
+      if (cell === head || E.areAdjacent(head, cell, puzzle.size) || (onPathIdx !== -1 && onPathIdx < path.length - 1)) {
+        dragging = true;
+        activePointerId = event.pointerId;
+        try { svg.setPointerCapture(event.pointerId); } catch { /* ignore */ }
+        if (cell !== head) attemptStepTo(cell);
+        event.preventDefault();
+      }
+    });
+
+    svg.addEventListener('pointermove', event => {
+      if (!dragging || event.pointerId !== activePointerId || cleared) return;
+      const cell = cellFromPointerEvent(event);
+      if (cell >= 0) moveAlongSteps(cell);
+      event.preventDefault();
+    });
+
+    const endDrag = event => {
+      if (event.pointerId !== activePointerId) return;
+      dragging = false;
+      activePointerId = null;
+    };
+    svg.addEventListener('pointerup', endDrag);
+    svg.addEventListener('pointercancel', endDrag);
+  }
+
+  function triggerHint() {
+    if (cleared) {
+      hintMessageState = { kind: 'ok', key: 'alreadySolved' };
+      updateStatusText();
+      return;
+    }
+    const res = E.findCompletionFrom(puzzle, path);
+    if (res.status === 'ok' && res.path && res.path.length > path.length) {
+      hintCells = res.path.slice(Math.max(0, path.length - 1), path.length + 2);
+      backtrackHighlight = -1;
+      hintMessageState = { kind: 'ok', key: 'hintShown' };
+    } else if (res.status === 'deadend') {
+      hintCells = [];
+      const backIdx = Math.max(0, res.backtrackTo);
+      const backSteps = Math.max(1, path.length - 1 - backIdx);
+      backtrackHighlight = path[backIdx];
+      hintMessageState = { kind: 'warn', key: 'deadEnd', n: backSteps };
+    } else {
+      hintCells = [];
+      backtrackHighlight = -1;
+      hintMessageState = { kind: 'warn', key: 'hintUnknown' };
+    }
+    updateHintOverlay();
+    updateStatusText();
+  }
+
+  function resetCurrent() {
+    stopTimer();
+    path = [puzzle.start];
+    backtracks = 0;
+    elapsedSec = 0;
+    cleared = false;
+    clearHint();
+    updatePathVisuals(puzzle.start);
+    updateClearBanner();
+    syncActiveRun();
+  }
+
+  function goNext() {
+    if (puzzle.mode === 'daily') {
+      if (store.dailyIndex < 2) {
+        loadPuzzle({ mode: 'daily', dailyIndex: store.dailyIndex + 1, preserveRun: true });
+      } else {
+        const rec = store.daily[todayKey];
+        const nextUnfinished = [0, 1, 2].find(i => !rec?.cleared?.[i]);
+        if (nextUnfinished !== undefined) {
+          loadPuzzle({ mode: 'daily', dailyIndex: nextUnfinished, preserveRun: true });
+        } else {
+          loadPuzzle({ mode: 'endless', size: store.endlessSize, seed: E.randomSeedCode(), preserveRun: false });
+        }
+      }
+    } else {
+      loadPuzzle({ mode: 'endless', size: store.endlessSize, seed: E.randomSeedCode(), preserveRun: false });
+    }
+  }
+
+  // Share dialog & offline canvas card generator.
+  function renderShareCard() {
+    const canvas = dom.shareCanvas;
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const rec = store.daily[todayKey];
+    const streak = E.computeDailyStreak(store.daily, todayKey);
+    const t = getWords();
+
+    // Paper backdrop.
+    ctx.fillStyle = '#f6f4ee';
+    ctx.fillRect(0, 0, w, h);
+
+    // Inner quiet card frame.
+    ctx.fillStyle = '#fdfcf7';
+    ctx.strokeStyle = '#d6d3c8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(24, 24, w - 48, h - 48, 20);
+    ctx.fill();
+    ctx.stroke();
+
+    // Title & meta.
+    ctx.fillStyle = '#252824';
+    ctx.font = '600 30px system-ui, -apple-system, sans-serif';
+    ctx.fillText(t.appTitle, 56, 82);
+
+    ctx.fillStyle = '#5c6058';
+    ctx.font = '500 20px ui-monospace, SFMono-Regular, monospace';
+    const sub = puzzle.mode === 'daily'
+      ? `${todayKey} · ${t.streakLabel} ${streak}`
+      : `${t.modeEndless} ${puzzle.size}×${puzzle.size} · #${puzzle.seedCode}`;
+    ctx.fillText(sub, 56, 118);
+
+    // Mini grid preview(s).
+    if (puzzle.mode === 'daily') {
+      E.DAILY_SIZES.forEach((sz, idx) => {
+        const box = 148;
+        const bx = 56 + idx * (box + 28);
+        const by = 158;
+        const puz = E.getDailyPuzzle(todayKey, idx);
+        const isDone = Boolean(rec?.cleared?.[idx]);
+        drawMiniBoard(ctx, puz, bx, by, box, isDone);
+
+        ctx.fillStyle = isDone ? '#1e372b' : '#5c6058';
+        ctx.font = '600 18px ui-monospace, SFMono-Regular, monospace';
+        const stat = rec?.stats?.[idx];
+        const caption = isDone && stat
+          ? `${sz}×${sz} · ${E.formatDuration(stat.seconds)}`
+          : `${sz}×${sz} · —`;
+        ctx.fillText(caption, bx + 4, by + box + 30);
+      });
+    } else {
+      drawMiniBoard(ctx, puzzle, 56, 154, 186, cleared, path);
+      ctx.fillStyle = '#252824';
+      ctx.font = '600 28px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillText(`${path.length} / ${puzzle.walkable}`, 286, 224);
+      ctx.fillStyle = '#5c6058';
+      ctx.font = '500 20px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillText(`${E.formatDuration(elapsedSec)} · ↩${backtracks}`, 286, 266);
+      ctx.fillText(`Seed #${puzzle.seedCode}`, 286, 304);
+    }
+
+    // Quiet attribution footer.
+    ctx.fillStyle = '#6f736b';
+    ctx.font = '500 17px ui-monospace, SFMono-Regular, monospace';
+    ctx.fillText('peterkuo.github.io/one-stroke', 56, h - 50);
+    ctx.textAlign = 'right';
+    ctx.fillText(`${RELEASE} · Beta  by TaiOne`, w - 56, h - 50);
+    ctx.textAlign = 'left';
+  }
+
+  function drawMiniBoard(ctx, puz, x, y, sizePx, showSolution, customPath) {
+    const pad = 10;
+    const gap = puz.size === 4 ? 5 : 4;
+    const cell = (sizePx - pad * 2 - gap * (puz.size - 1)) / puz.size;
+    const walls = new Set(puz.walls);
+
+    ctx.fillStyle = '#f6f4ee';
+    ctx.strokeStyle = '#dfdcd1';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x, y, sizePx, sizePx, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    for (let i = 0; i < puz.size * puz.size; i++) {
+      const r = Math.floor(i / puz.size), c = i % puz.size;
+      const tx = x + pad + c * (cell + gap);
+      const ty = y + pad + r * (cell + gap);
+      ctx.fillStyle = walls.has(i) ? '#d6d3c8' : (showSolution ? '#e0e8e1' : '#ebe8de');
+      ctx.beginPath();
+      ctx.roundRect(tx, ty, cell, cell, 4);
+      ctx.fill();
+    }
+
+    const line = customPath && customPath.length > 1 ? customPath : (showSolution ? puz.solution : []);
+    if (line.length > 1) {
+      ctx.strokeStyle = '#2f5241';
+      ctx.lineWidth = Math.max(4, cell * 0.28);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      line.forEach((idx, k) => {
+        const r = Math.floor(idx / puz.size), c = idx % puz.size;
+        const cx = x + pad + c * (cell + gap) + cell / 2;
+        const cy = y + pad + r * (cell + gap) + cell / 2;
+        if (k === 0) ctx.moveTo(cx, cy);
+        else ctx.lineTo(cx, cy);
+      });
+      ctx.stroke();
+    }
+    const sr = Math.floor(puz.start / puz.size), sc = puz.start % puz.size;
+    const sx = x + pad + sc * (cell + gap) + cell / 2;
+    const sy = y + pad + sr * (cell + gap) + cell / 2;
+    ctx.fillStyle = '#1e372b';
+    ctx.beginPath();
+    ctx.arc(sx, sy, Math.max(3, cell * 0.22), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function openShareDialog() {
+    const rec = store.daily[todayKey];
+    const streak = E.computeDailyStreak(store.daily, todayKey);
+    const text = E.formatShareText({
+      mode: puzzle.mode,
+      dateKey: todayKey,
+      dailyCleared: rec?.cleared || [false, false, false],
+      dailyStats: rec?.stats || [null, null, null],
+      streak,
+      puzzle,
+      elapsedSec,
+      backtracks,
+      url: SITE_URL
+    });
+    dom.shareText.value = text;
+    renderShareCard();
+    dom.shareDialog.showModal();
+  }
+
+  async function copyShareText() {
+    const t = getWords();
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(dom.shareText.value);
+        showToast(t.copied);
+        return;
+      }
+      throw Error('Clipboard unavailable');
+    } catch {
+      dom.shareText.focus();
+      dom.shareText.select();
+      showToast(t.copyFailed);
+    }
+  }
+
+  async function saveOrShareImage() {
+    const t = getWords();
+    const canvas = dom.shareCanvas;
+    canvas.toBlob(async blob => {
+      if (!blob) return;
+      const fileName = puzzle.mode === 'daily'
+        ? `one-stroke-${todayKey}.png`
+        : `one-stroke-${puzzle.size}x${puzzle.size}-${puzzle.seedCode}.png`;
+      try {
+        const file = new File([blob], fileName, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+          await navigator.share({ files: [file], title: t.appTitle });
+          return;
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.setAttribute('href', url);
+      a.download = fileName;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(t.savedImage);
+    }, 'image/png');
+  }
+
+  // Bind UI controls.
+  function bindControls() {
+    dom.modeDaily.addEventListener('click', () => {
+      if (store.mode === 'daily') return;
+      loadPuzzle({ mode: 'daily', dailyIndex: store.dailyIndex, preserveRun: true });
+    });
+
+    dom.modeEndless.addEventListener('click', () => {
+      if (store.mode === 'endless') return;
+      loadPuzzle({ mode: 'endless', size: store.endlessSize, seed: store.endlessSeed, preserveRun: true });
+    });
+
+    dom.dailyBtns.forEach((btn, i) => {
+      btn.addEventListener('click', () => {
+        loadPuzzle({ mode: 'daily', dailyIndex: i, preserveRun: true });
+      });
+    });
+
+    dom.sizeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const s = Number(btn.dataset.size);
+        loadPuzzle({ mode: 'endless', size: s, seed: E.randomSeedCode(), preserveRun: false });
+      });
+    });
+
+    dom.nextEndless.addEventListener('click', () => {
+      loadPuzzle({ mode: 'endless', size: store.endlessSize, seed: E.randomSeedCode(), preserveRun: false });
+    });
+
+    dom.soundBtn.addEventListener('click', () => {
+      store.sound = !store.sound;
+      saveStore();
+      updateSoundUI();
+      if (store.sound) playStepNote(3, 10);
+    });
+
+    dom.hintBtn.addEventListener('click', triggerHint);
+    dom.resetBtn.addEventListener('click', resetCurrent);
+    dom.shareBtn.addEventListener('click', openShareDialog);
+    dom.clearShareBtn.addEventListener('click', openShareDialog);
+    dom.clearNextBtn.addEventListener('click', goNext);
+
+    dom.copyShareBtn.addEventListener('click', copyShareText);
+    dom.saveShareImgBtn.addEventListener('click', saveOrShareImage);
+
+    dom.helpBtn.addEventListener('click', () => {
+      dom.helpDialog.showModal();
+    });
+
+    // Backdrop click closes dialogs cleanly.
+    for (const dlg of [dom.helpDialog, dom.shareDialog]) {
+      dlg.addEventListener('click', event => {
+        if (event.target === dlg) dlg.close();
+      });
+    }
+
+    dom.crashReset?.addEventListener('click', () => {
+      safeStorageRemove(STORAGE_KEY);
+      window.history.go(0);
+    });
+    dom.crashReload?.addEventListener('click', () => window.history.go(0));
+
+    // Keyboard controls (Ctrl/Cmd+S remains reserved for offline HTML download).
+    document.addEventListener('keydown', event => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const tag = event.target?.tagName;
+      if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (event.key === 'Escape') {
+        if (dom.helpDialog.open) dom.helpDialog.close();
+        if (dom.shareDialog.open) dom.shareDialog.close();
+        return;
+      }
+      if (dom.helpDialog.open || dom.shareDialog.open) return;
+
+      const key = event.key;
+      if (key === '?') {
+        event.preventDefault();
+        dom.helpDialog.showModal();
+        return;
+      }
+      const lower = key.toLowerCase();
+      if (lower === 'm') { dom.soundBtn.click(); return; }
+      if (lower === 'h') { triggerHint(); return; }
+      if (lower === 'r') { resetCurrent(); return; }
+      if (lower === 'z' || key === 'Backspace') {
+        if (path.length > 1 && !cleared) {
+          event.preventDefault();
+          attemptStepTo(path[path.length - 2]);
+        }
+        return;
+      }
+      const deltas = {
+        ArrowUp: -puzzle.size, w: -puzzle.size,
+        ArrowDown: puzzle.size, s: puzzle.size,
+        ArrowLeft: -1, a: -1,
+        ArrowRight: 1, d: 1
+      };
+      const delta = deltas[key] ?? deltas[lower];
+      if (delta !== undefined && !cleared) {
+        event.preventDefault();
+        const head = path[path.length - 1];
+        const hr = Math.floor(head / puzzle.size), hc = head % puzzle.size;
+        const next = head + delta;
+        if (next < 0 || next >= puzzle.size * puzzle.size) return;
+        const nr = Math.floor(next / puzzle.size), nc = next % puzzle.size;
+        if (Math.abs(hr - nr) + Math.abs(hc - nc) === 1) attemptStepTo(next);
+      }
+    });
+
+    // Expose safe update guard to site.js.
+    window.__oneStrokeCanUpdate = () => cleared || path.length <= 1;
+
+    // Rollover check when returning to tab on a new calendar day.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        const nowKey = E.getLocalDateKey();
+        if (nowKey !== todayKey && puzzle?.mode === 'daily') {
+          loadPuzzle({ mode: 'daily', dailyIndex: 0, preserveRun: true });
+        }
+      }
+    });
+  }
+
+  // Initialization.
+  if (dom.versionNum && typeof RELEASE === 'string') {
+    dom.versionNum.textContent = `${RELEASE} · Beta`;
+  }
+  buildLanguageSelect();
+  bindControls();
+  bindBoardEvents();
+
+  const deepLink = E.parseHashParams(location.hash);
+  if (deepLink?.mode === 'endless') {
+    loadPuzzle({
+      mode: 'endless',
+      size: deepLink.size,
+      seed: deepLink.seed || E.randomSeedCode(),
+      preserveRun: false
+    });
+  } else if (deepLink?.mode === 'daily') {
+    loadPuzzle({ mode: 'daily', dailyIndex: 0, preserveRun: true });
+  } else if (store.mode === 'endless') {
+    loadPuzzle({ mode: 'endless', size: store.endlessSize, seed: store.endlessSeed, preserveRun: true });
+  } else {
+    loadPuzzle({ mode: 'daily', dailyIndex: store.dailyIndex, preserveRun: true });
+  }
+
+  updateSoundUI();
+  applyLanguage(resolveInitialLang());
+})();
+</script>
+</body>
+</html>

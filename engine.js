@@ -140,13 +140,31 @@
       if (r > 0 && r < size - 1 && c > 0 && c < size - 1) innerWalls++;
     }
     let degreeSum = 0;
+    let corridorCount = 0;
     for (const cell of solution) {
       const nbs = neighborsOf(cell, size);
-      for (const nb of nbs) if (!wallsSet.has(nb)) degreeSum++;
+      let d = 0;
+      for (const nb of nbs) if (!wallsSet.has(nb)) d++;
+      degreeSum += d;
+      if (d <= 2) corridorCount++;
     }
     const avgDegree = degreeSum / solution.length;
-    // Prefer winding paths with interior stones and natural branching feel.
-    return turnRatio * 2.2 + avgDegree * 0.65 + Math.min(innerWalls, 2) * 0.45;
+    const corridorRatio = corridorCount / solution.length;
+
+    // Penalize wide-open 2x2 wall-free blocks that make snake-filling trivial.
+    let open2x2 = 0;
+    for (let r = 0; r < size - 1; r++) {
+      for (let c = 0; c < size - 1; c++) {
+        const a = r * size + c;
+        if (!wallsSet.has(a) && !wallsSet.has(a + 1) && !wallsSet.has(a + size) && !wallsSet.has(a + size + 1)) {
+          open2x2++;
+        }
+      }
+    }
+    const openRatio = open2x2 / Math.max(1, (size - 1) * (size - 1));
+
+    // Prefer winding paths, forced degree-2 corridors, interior walls, and tighter branching.
+    return turnRatio * 2.4 + corridorRatio * 2.1 + Math.min(innerWalls, 4) * 0.55 - avgDegree * 0.45 - openRatio * 1.4;
   }
 
   function validatePuzzle(puzzle) {
@@ -288,104 +306,117 @@
     const total = size * size;
     const blocked = new Uint8Array(total);
     for (const w of walls) blocked[w] = 1;
-    const visited = new Uint8Array(blocked);
-    for (const c of currentPath) visited[c] = 1;
-
     const targetLen = walkable;
-    const work = currentPath.slice();
-    let visitedCount = currentPath.length;
-    let nodes = 0;
-    let exhausted = false;
 
-    function degree(cell) {
-      let d = 0;
-      const nbs = neighborsOf(cell, size);
-      for (let i = 0; i < nbs.length; i++) {
-        if (!visited[nbs[i]]) d++;
+    function solvePrefix(prefix, budget) {
+      // Fast check against canonical solution prefix.
+      if (prefix.length <= solution.length) {
+        let same = true;
+        for (let i = 0; i < prefix.length; i++) {
+          if (prefix[i] !== solution[i]) { same = false; break; }
+        }
+        if (same) return { status: 'ok', path: solution.slice() };
       }
-      return d;
-    }
 
-    function isRemainingConnected(fromCell) {
-      const need = targetLen - visitedCount;
-      if (need <= 1) return true;
-      const seen = new Uint8Array(total);
-      const queue = new Int16Array(total);
-      let head = 0, tail = 0;
-      queue[tail++] = fromCell;
-      seen[fromCell] = 1;
-      let reached = 0;
-      while (head < tail) {
-        const cur = queue[head++];
-        const nbs = neighborsOf(cur, size);
+      const visited = new Uint8Array(blocked);
+      for (const c of prefix) visited[c] = 1;
+      const work = prefix.slice();
+      let visitedCount = prefix.length;
+      let nodes = 0;
+      let exhausted = false;
+
+      function degree(cell) {
+        let d = 0;
+        const nbs = neighborsOf(cell, size);
         for (let i = 0; i < nbs.length; i++) {
-          const nb = nbs[i];
-          if (!visited[nb] && !seen[nb]) {
-            seen[nb] = 1;
-            queue[tail++] = nb;
-            reached++;
+          if (!visited[nbs[i]]) d++;
+        }
+        return d;
+      }
+
+      function isRemainingConnected(fromCell) {
+        const need = targetLen - visitedCount;
+        if (need <= 1) return true;
+        const seen = new Uint8Array(total);
+        const queue = new Int16Array(total);
+        let head = 0, tail = 0;
+        queue[tail++] = fromCell;
+        seen[fromCell] = 1;
+        let reached = 0;
+        while (head < tail) {
+          const cur = queue[head++];
+          const nbs = neighborsOf(cur, size);
+          for (let i = 0; i < nbs.length; i++) {
+            const nb = nbs[i];
+            if (!visited[nb] && !seen[nb]) {
+              seen[nb] = 1;
+              queue[tail++] = nb;
+              reached++;
+            }
           }
         }
+        return reached === need;
       }
-      return reached === need;
-    }
 
-    function dfs(cell) {
-      if (visitedCount === targetLen) return true;
-      if (++nodes > nodeBudget) {
-        exhausted = true;
+      function dfs(cell) {
+        if (visitedCount === targetLen) return true;
+        if (++nodes > budget) {
+          exhausted = true;
+          return false;
+        }
+        if (!isRemainingConnected(cell)) return false;
+
+        const nbs = neighborsOf(cell, size).filter(nb => !visited[nb]);
+        if (!nbs.length) return false;
+        nbs.sort((a, b) => degree(a) - degree(b));
+
+        for (let i = 0; i < nbs.length; i++) {
+          const nb = nbs[i];
+          visited[nb] = 1;
+          visitedCount++;
+          work.push(nb);
+          if (dfs(nb)) return true;
+          work.pop();
+          visitedCount--;
+          visited[nb] = 0;
+          if (exhausted) return false;
+        }
         return false;
       }
-      if (!isRemainingConnected(cell)) return false;
 
-      const nbs = neighborsOf(cell, size).filter(nb => !visited[nb]);
-      if (!nbs.length) return false;
-      // Warnsdorff order: explore tighter cells first.
-      nbs.sort((a, b) => degree(a) - degree(b));
-
-      // Prune if two or more unvisited cells other than the target become dead ends (degree 0).
-      for (let i = 0; i < nbs.length; i++) {
-        const nb = nbs[i];
-        visited[nb] = 1;
-        visitedCount++;
-        work.push(nb);
-        if (dfs(nb)) return true;
-        work.pop();
-        visitedCount--;
-        visited[nb] = 0;
-        if (exhausted) return false;
-      }
-      return false;
+      if (visitedCount === targetLen) return { status: 'solved', path: work };
+      if (dfs(prefix[prefix.length - 1])) return { status: 'ok', path: work };
+      return { status: exhausted ? 'unknown' : 'deadend', path: null };
     }
 
-    if (visitedCount === targetLen) return { status: 'solved', path: work, backtrackTo: work.length - 1 };
-    if (dfs(currentPath[currentPath.length - 1])) {
-      return { status: 'ok', path: work, backtrackTo: currentPath.length - 1 };
+    const mainRes = solvePrefix(currentPath, nodeBudget);
+    if (mainRes.status === 'solved') {
+      return { status: 'solved', path: mainRes.path, backtrackTo: mainRes.path.length - 1 };
     }
-    if (exhausted) {
-      // Fallback: find deepest matching prefix of canonical solution.
-      let common = 0;
-      while (common < currentPath.length && common < solution.length && currentPath[common] === solution[common]) {
-        common++;
-      }
-      return { status: 'unknown', path: solution.slice(), backtrackTo: Math.max(0, common - 1) };
+    if (mainRes.status === 'ok') {
+      return { status: 'ok', path: mainRes.path, backtrackTo: currentPath.length - 1 };
     }
 
-    // Confirmed dead end: compute the deepest index along currentPath that still leads to canonical solution or is solvable.
-    let bestBacktrack = 0;
+    // Walk back along currentPath to find the deepest prefix that is genuinely solvable
+    // (works for alternate valid routes too, not just the canonical solution prefix).
+    const subBudget = Math.max(1500, Math.min(4000, Math.floor(nodeBudget / 6)));
+    let bestBacktrack = -1;
     for (let k = currentPath.length - 1; k >= 1; k--) {
-      if (k <= solution.length) {
-        let same = true;
-        for (let i = 0; i < k; i++) {
-          if (currentPath[i] !== solution[i]) { same = false; break; }
-        }
-        if (same) {
-          bestBacktrack = k - 1;
-          break;
-        }
+      const check = solvePrefix(currentPath.slice(0, k), subBudget);
+      if (check.status === 'ok' || check.status === 'solved') {
+        bestBacktrack = k - 1;
+        break;
       }
     }
-    return { status: 'deadend', path: null, backtrackTo: bestBacktrack };
+
+    if (mainRes.status === 'unknown') {
+      const fallbackIdx = bestBacktrack >= 0
+        ? bestBacktrack
+        : Math.max(0, currentPath.length - 2);
+      return { status: 'unknown', path: solution.slice(), backtrackTo: fallbackIdx };
+    }
+
+    return { status: 'deadend', path: null, backtrackTo: bestBacktrack >= 0 ? bestBacktrack : 0 };
   }
 
   // Computes step interpolation between two cells when dragging fast diagonally/across cells.
@@ -482,6 +513,21 @@
     return null;
   }
 
+  function parseSeedInput(raw, fallbackSize = 4) {
+    const str = String(raw || '').trim();
+    if (!str) return null;
+    const hashIdx = str.indexOf('#');
+    if (hashIdx !== -1) {
+      const fromHash = parseHashParams(str.slice(hashIdx));
+      if (fromHash?.mode === 'endless' && fromHash.seed) {
+        return { size: fromHash.size, seed: fromHash.seed };
+      }
+    }
+    const cleaned = str.replace(/^#/, '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12);
+    if (!cleaned) return null;
+    return { size: normalizeSize(fallbackSize), seed: cleaned };
+  }
+
   const api = {
     DAILY_SIZES,
     WALL_RANGES,
@@ -503,7 +549,8 @@
     computeDailyStreak,
     formatDuration,
     formatShareText,
-    parseHashParams
+    parseHashParams,
+    parseSeedInput
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

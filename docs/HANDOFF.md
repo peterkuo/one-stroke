@@ -15,7 +15,7 @@
 - `app.js`：SVG 棋盤互動、指標拖曳與插值、原路倒退、Web Audio 五聲音階、Canvas 戰績卡、安全 `localStorage`（`one-stroke:state:v1`, `schemaVersion: 1`）與全域錯誤逃生列。
 - `locales.js`：18 語系完整翻譯與語言偵測（`one-stroke:lang`）。
 - `site.js`、`sw.js`、`download.js`、`versions.js`：雙模式快取隔離（瀏覽器自動更新／安裝版手動更新）、GoatCounter 固定路徑 `/one-stroke/`、單檔下載與歷史版本。
-- `version.js`：目前為 `v001`。
+- `version.js`：目前為 `v002`（仍保留 `· Beta` 標記）。
 
 ## 單檔離線版產生與驗收、授權和素材來源
 - `node tools/offline.mjs` 產生 `offline.html`（內嵌樣式、腳本與完整 MIT LICENSE，R042 連結轉純文字網址避免 `href=` 違反離線檢查）。
@@ -37,14 +37,18 @@ node tools/preview.mjs
 - 發布與公開目錄狀態：`v001 · Beta` 已建倉推送並啟用 Pages，已入公開目錄投遞佇列（`directory_queue` `#15`，`pending`）；Local 清單已登記 `one-stroke`（因當下本機網路對 `*.github.io` 逾時，線上 HTTP smoke 與 `catalog.mjs --refresh` 列為待複查項）。
 
 ## 已測項目與結果、實機待測項目
-- `node tools/icons.mjs` + `node tools/prepare-preview.mjs`：PASS（`v001`，產生 `icons/app-180/192/512.png` 與 `offline.html`）。
-- `node --test tools/verify.mjs`：PASS（17/17，含 18 語系、離線單檔零外連、雙模式 SW 快取、GoatCounter、R042、300 關每日＋120 關無盡 Hamiltonian 數學驗證、Hint 求解與 Streak）。
-- `node tools/stability-lint.mjs one-stroke`：PASS（0 error, 0 warn）。
-- `node tools/knowledge-check.mjs one-stroke`：PASS（0 error, 0 warn）。
-- `node tools/stability-smoke.mjs one-stroke`：PASS（5/5 gates）。
+- `v002` 修繕摘要（依 `docs/REVIEW.md` Top 3 與關鍵 Bug 批次校準）：
+  - **死胡同提示精準回溯**：`engine.js` `findCompletionFrom` 改以有界 DFS 沿 `currentPath` 往回搜尋真正可解的最近節點（解決走替代路線時被誤判退回起點的問題），並在 `status === 'unknown'` 時亦標出建議回溯圈；新增 `verify.mjs` 單元測試鎖定。
+  - **首屏大瘦身與 80/20 整理**：將 `<select id="language">` 移入 `#helpDialog` 頂端；縮減 `--top-gap`（10–20px）並將棋盤 `.board-frame` 放大至 `62dvh`（桌機 `64dvh`）；取消主頁底列 `#shareBtn` 的 `.ctrl-btn-accent` 強調色。
+  - **觸控回饋、防誤觸與進度保護**：誤點非相鄰格／牆壁時脈動起點圓環或筆頭並顯示輕提示；`#resetBtn` 支援 R098 Top Layer Toast + R099 3.6 秒一鍵「復原」與 `Z` 鍵復原，並修正重設已通關每日關卡的狀態一致性；支援多關進行中進度保存（`runs`）與無盡尺寸種子記憶；過關後支援 `Enter` / `N` 直接進下一關。
+  - **關卡張力與種子裂變**：`scoreCandidate` 改獎勵窄通道（degree-2）、強制轉角與內牆分割，懲罰空曠 2×2 開放區塊；無盡 `#seedTag` 升級為可點擊複製挑戰連結按鈕，旁附 `#seedInputBtn`＋`#seedDialog` 支援輸入種子碼或貼上分享連結；分享卡移除硬編碼英文 `Seed #` 改走 18 語系詞庫。
+- `node tools/prepare-preview.mjs`：PASS（升版 `v002` 並重建 `offline.html`）。
+- `node --test tools/verify.mjs`：PASS（17/17，含 18 語系新鍵值、替代路線死胡同回溯、300 每日＋120 無盡 Hamiltonian 驗證、離線單檔零外連、R042 等）。
 - `node tools/smoke.mjs`：PASS（拖曳通關、不離屏原路倒退、重整保留進度、提示／分享／說明／無盡切換、1280×800 / 390×844 / 844×390 × zh-TW/de/ar RTL 無溢位、損毀 `localStorage` 容錯、`file://` `offline.html` 啟動、0 console error / pageerror）。
+- `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs one-stroke`：PASS（0 error, 0 warn）。
+- `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs one-stroke`：PASS（5/5 gates）。
 - 待實機驗證：iPhone Safari / 主畫面頂端安全區清晰度、觸控拖曳體感、系統靜音鍵對 Web Audio 的行為、Android Chrome 安裝與原生分享圖片。
 
 ## 已知限制與下一步
-- 6×6 無盡關在離題很遠的分支上按提示時，有界 DFS 超過 50,000 節點會退回建議往回退 1～2 格，不卡主執行緒。
-- 下一步：待日後實機回饋與視覺細磨完成後，移除 `· Beta` 標記並編 `v002` 轉正；公開目錄佇列由 `webApps` 專屬窗口以 `directory-queue.mjs flush` 合併發布。
+- 6×6 無盡關在離題很遠的分支上按提示時，有界 DFS 超過 50,000 節點會退回建議往回退至最近可解格或 1～2 格，不卡主執行緒。
+- 下一步：待日後實機回饋與視覺細磨完成後，移除 `· Beta` 標記並編下一版轉正；公開目錄佇列由 `webApps` 專屬窗口統一處理。

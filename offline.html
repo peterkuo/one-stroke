@@ -30,18 +30,18 @@
   --line-strong: #c9c5b8;
   --radius: 12px;
   --tap-min: 44px;
-  --top-gap: 40px;
+  --top-gap: 14px;
   font: 100%/1.45 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
   background: var(--bg);
   color: var(--ink);
 }
 
 @supports (height: 1svh) {
-  :root { --top-gap: clamp(32px, 5svh, 56px); }
+  :root { --top-gap: clamp(10px, 2svh, 20px); }
 }
 
 @media (max-height: 500px) {
-  :root { --top-gap: 28px; }
+  :root { --top-gap: 10px; }
 }
 
 * { box-sizing: border-box; }
@@ -311,15 +311,34 @@ button:active:not(:disabled) {
 .seed-group {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
 }
 
-.seed-tag {
+.seed-tag-btn {
+  min-height: 44px;
+  min-width: 58px;
+  padding: 4px 9px;
   font-size: 0.82rem;
   color: var(--ink-soft);
-  padding-inline: 2px;
-  user-select: text;
+  border-style: dashed;
+  white-space: nowrap;
+}
+
+.seed-tag-btn:hover:not(:disabled) {
+  color: var(--ink);
+  border-style: solid;
+}
+
+.mini-icon-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink-soft);
 }
 
 .mini-action-btn {
@@ -386,7 +405,7 @@ button:active:not(:disabled) {
 
 .board-frame {
   position: relative;
-  width: min(100%, 440px, 56dvh);
+  width: min(100%, 440px, 62dvh);
   aspect-ratio: 1 / 1;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -462,6 +481,21 @@ button:active:not(:disabled) {
   transform-box: fill-box;
   transform-origin: center;
   transition: cx 90ms ease, cy 90ms ease;
+}
+
+.start-marker {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.is-pulse {
+  animation: guide-pulse 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes guide-pulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.32); }
+  100% { transform: scale(1); }
 }
 
 /* Clear overlay bar anchored gently at bottom inside the frame */
@@ -550,12 +584,16 @@ button:active:not(:disabled) {
   color: var(--accent-deep);
 }
 
-/* Toast (never shifts layout) */
+/* Toast (R098 Top Layer popover with fixed fallback, never shifts layout) */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: max(18px, env(safe-area-inset-bottom, 0px) + 12px);
+  inset: auto auto max(18px, env(safe-area-inset-bottom, 0px) + 12px) 50%;
+  margin: 0;
+  border: 0;
   transform: translate(-50%, 8px);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   padding: 8px 16px;
   border-radius: 999px;
   background: var(--ink);
@@ -569,9 +607,33 @@ button:active:not(:disabled) {
   text-align: center;
 }
 
+.toast:popover-open,
 .toast.is-visible {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+.toast.has-action:popover-open,
+.toast.has-action.is-visible {
+  pointer-events: auto;
+  padding-inline: 16px 8px;
+}
+
+.toast-action {
+  min-width: 44px;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(253, 252, 247, 0.36);
+  background: rgba(253, 252, 247, 0.14);
+  color: #fdfcf7;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.toast-action:hover:not(:disabled) {
+  background: rgba(253, 252, 247, 0.25);
+  border-color: rgba(253, 252, 247, 0.55);
 }
 
 /* Crash fallback bar */
@@ -637,6 +699,40 @@ dialog p {
   margin: 0.45rem 0;
   line-height: 1.55;
   font-size: 0.93rem;
+}
+
+.help-lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.help-lang-row label {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.seed-form {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.seed-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: 0.95rem/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
 }
 
 .help-section {
@@ -863,7 +959,7 @@ pre {
   }
 
   .board-frame {
-    width: min(100%, 460px, 58dvh);
+    width: min(100%, 460px, 64dvh);
     padding: 14px;
   }
 }
@@ -922,10 +1018,9 @@ pre {
     <header class="topbar">
       <div class="brand-group">
         <strong id="appTitle" data-text="appTitle">One-Stroke Path</strong>
-        <small id="version" class="version-line" dir="ltr"><span id="versionNum">v001 · Beta</span> <span class="author-tag">by TaiOne</span></small>
+        <small id="version" class="version-line" dir="ltr"><span id="versionNum">v002 · Beta</span> <span class="author-tag">by TaiOne</span></small>
       </div>
       <div class="header-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -967,7 +1062,13 @@ pre {
         <button id="size6" type="button" class="size-btn tabular" data-size="6" aria-pressed="false" dir="ltr">6×6</button>
       </div>
       <div class="seed-group">
-        <span id="seedTag" class="seed-tag tabular" dir="ltr">#A101</span>
+        <button id="seedTag" type="button" class="seed-tag-btn tabular" dir="ltr" aria-label="Copy challenge link">#A101</button>
+        <button id="seedInputBtn" type="button" class="mini-icon-btn" aria-label="Enter seed" aria-haspopup="dialog">
+          <svg class="svg-icon svg-xs" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+          </svg>
+        </button>
         <button id="nextEndless" type="button" class="mini-action-btn">
           <svg class="svg-icon svg-xs" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20 12a8 8 0 1 1-2.34-5.66"></path>
@@ -1038,7 +1139,7 @@ pre {
         <span data-text="reset">Reset</span>
       </button>
 
-      <button id="shareBtn" type="button" class="ctrl-btn ctrl-btn-accent">
+      <button id="shareBtn" type="button" class="ctrl-btn">
         <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 15V3"></path>
           <path d="m7 8 5-5 5 5"></path>
@@ -1049,7 +1150,10 @@ pre {
     </nav>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" aria-atomic="true">
+    <span id="toastText"></span>
+    <button id="toastAction" type="button" class="toast-action" hidden></button>
+  </div>
 
   <div id="crashBar" class="crash-bar" role="alert" hidden>
     <span data-text="crashMessage">Something went wrong. Your saved progress is intact.</span>
@@ -1072,11 +1176,26 @@ pre {
     </div>
   </dialog>
 
+  <dialog id="seedDialog" aria-labelledby="seedDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="seedDialogTitle" data-text="seedDialogTitle">Open puzzle seed</h2>
+      <button id="seedClose" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <form id="seedForm" class="seed-form">
+      <input id="seedInput" type="text" class="seed-input" dir="ltr" autocomplete="off" spellcheck="false" maxlength="160" placeholder="e.g. A101 or link" aria-label="Open puzzle seed">
+      <button id="seedApplyBtn" type="submit" class="dialog-btn dialog-btn-primary" data-text="seedApply">Load</button>
+    </form>
+  </dialog>
+
   <dialog id="helpDialog" aria-labelledby="guide">
     <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
+    <div class="help-lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
     <section class="help-section">
       <h3 data-text="ruleTitle">How to play</h3>
       <p data-rich="rule1"></p>
@@ -1117,7 +1236,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1189,10 +1308,21 @@ const messages = {
     "rule4": "On desktop, drag with the mouse, click adjacent tiles, or use **Arrow / WASD** keys. Press **Z** to step back, **H** for a hint, **R** to reset, and **M** to mute.",
     "privacyNote": "All progress, streaks, and settings stay **on your device only**. No accounts, no uploads.",
     "soundNote": "Subtle pentatonic chimes play with the Web Audio API. Silent mode on your phone may mute audio.",
-    "betaNote": "v001 · Beta — core puzzle, daily streak, endless seeds, and offline support are ready.",
+    "betaNote": "v002 · Beta — core puzzle, daily streak, endless seeds, and offline support are ready.",
     "crashMessage": "Something went wrong. Your saved progress is intact.",
     "crashReset": "Reset data",
-    "crashReload": "Reload"
+    "crashReload": "Reload",
+    "seedLabel": "Seed",
+    "seedCopied": "Challenge link copied",
+    "seedCopyAria": "Copy challenge link",
+    "seedEnterAria": "Enter puzzle seed",
+    "seedDialogTitle": "Open puzzle seed",
+    "seedPlaceholder": "e.g. A101 or share link",
+    "seedApply": "Load",
+    "dragFromStart": "Drag from the ringed dot.",
+    "dragFromHead": "Continue dragging from the line tip.",
+    "resetDone": "Board reset",
+    "undo": "Undo"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1260,10 +1390,21 @@ const messages = {
     "rule4": "電腦版支援滑鼠拖曳、點擊相鄰格或 **方向鍵／WASD**；**Z** 退一步、**H** 提示、**R** 重設、**M** 靜音。",
     "privacyNote": "所有進度、連勝紀錄與設定皆**只留在本機**，無帳號、零上傳。",
     "soundNote": "音效採 Web Audio 即時合成五聲音階；手機切到靜音鍵時可能聽不到聲音。",
-    "betaNote": "v001 · Beta — 核心一筆畫、每日連勝、無盡種子關與離線單檔已就緒。",
+    "betaNote": "v002 · Beta — 核心一筆畫、每日連勝、無盡種子關與離線單檔已就緒。",
     "crashMessage": "畫面發生非預期錯誤，已儲存的進度仍保留在本機。",
     "crashReset": "重設資料",
-    "crashReload": "重新載入"
+    "crashReload": "重新載入",
+    "seedLabel": "代碼",
+    "seedCopied": "已複製挑戰連結",
+    "seedCopyAria": "複製挑戰連結",
+    "seedEnterAria": "輸入關卡代碼",
+    "seedDialogTitle": "輸入關卡代碼",
+    "seedPlaceholder": "例如 A101 或分享連結",
+    "seedApply": "載入",
+    "dragFromStart": "請從雙圓環起點開始拖曳。",
+    "dragFromHead": "請從筆頭繼續拖曳。",
+    "resetDone": "已重設棋盤",
+    "undo": "復原"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1331,10 +1472,21 @@ const messages = {
     "rule4": "电脑支持鼠标拖拽、点击相邻格或 **方向键／WASD**；**Z** 退一步、**H** 提示、**R** 重设、**M** 静音。",
     "privacyNote": "所有进度、连胜与设置仅**留在本机**，无账号、零上传。",
     "soundNote": "音效使用 Web Audio 实时合成五声音阶；手机静音模式可能无声。",
-    "betaNote": "v001 · Beta — 核心一笔画、每日连胜、无尽种子关与离线单文件已就绪。",
+    "betaNote": "v002 · Beta — 核心一笔画、每日连胜、无尽种子关与离线单文件已就绪。",
     "crashMessage": "页面出现意外错误，已保存的进度仍保留在本机。",
     "crashReset": "重置数据",
-    "crashReload": "重新加载"
+    "crashReload": "重新加载",
+    "seedLabel": "代码",
+    "seedCopied": "已复制挑战链接",
+    "seedCopyAria": "复制挑战链接",
+    "seedEnterAria": "输入关卡代码",
+    "seedDialogTitle": "输入关卡代码",
+    "seedPlaceholder": "例如 A101 或分享链接",
+    "seedApply": "载入",
+    "dragFromStart": "请从双圆环起点开始拖动。",
+    "dragFromHead": "请从笔头继续拖动。",
+    "resetDone": "已重置棋盘",
+    "undo": "撤销"
   },
   "ja": {
     "name": "日本語",
@@ -1402,10 +1554,21 @@ const messages = {
     "rule4": "PC ではドラッグ、隣接マスのクリック、**矢印キー / WASD** に対応。**Z** で1マス戻る、**H** ヒント、**R** リセット、**M** 消音。",
     "privacyNote": "進行状況と設定は**端末内にのみ保存**され、外部送信はありません。",
     "soundNote": "Web Audio の五音音階が鳴ります。マナーモード中は音が出ない場合があります。",
-    "betaNote": "v001 · Beta — コアパズル、毎日記録、シード生成、オフライン版に対応。",
+    "betaNote": "v002 · Beta — コアパズル、毎日記録、シード生成、オフライン版に対応。",
     "crashMessage": "予期しないエラーが発生しました。保存データは保持されています。",
     "crashReset": "データ初期化",
-    "crashReload": "再読み込み"
+    "crashReload": "再読み込み",
+    "seedLabel": "シード",
+    "seedCopied": "チャレンジリンクをコピーしました",
+    "seedCopyAria": "チャレンジリンクをコピー",
+    "seedEnterAria": "シードを入力",
+    "seedDialogTitle": "シードを開く",
+    "seedPlaceholder": "例: A101 または共有リンク",
+    "seedApply": "読み込む",
+    "dragFromStart": "二重丸の開始点からドラッグしてください。",
+    "dragFromHead": "線の先端から続けてドラッグしてください。",
+    "resetDone": "盤面をリセットしました",
+    "undo": "元に戻す"
   },
   "ko": {
     "name": "한국어",
@@ -1473,10 +1636,21 @@ const messages = {
     "rule4": "PC에서는 드래그, 인접 칸 클릭, **화살표 / WASD**를 지원합니다. **Z** 되돌리기, **H** 힌트, **R** 재시작, **M** 음소거.",
     "privacyNote": "모든 기록과 설정은 **기기 내부에만 저장**되며 업로드하지 않습니다.",
     "soundNote": "Web Audio로 5음계 효과음을 재생합니다. 무음 모드에서는 들리지 않을 수 있습니다.",
-    "betaNote": "v001 · Beta — 핵심 퍼즐, 일일 연속 기록, 무한 시드, 오프라인 HTML 지원.",
+    "betaNote": "v002 · Beta — 핵심 퍼즐, 일일 연속 기록, 무한 시드, 오프라인 HTML 지원.",
     "crashMessage": "예기치 않은 오류가 발생했습니다. 저장된 진행률은 안전합니다.",
     "crashReset": "데이터 초기화",
-    "crashReload": "새로고침"
+    "crashReload": "새로고침",
+    "seedLabel": "시드",
+    "seedCopied": "도전 링크가 복사되었습니다",
+    "seedCopyAria": "도전 링크 복사",
+    "seedEnterAria": "시드 입력",
+    "seedDialogTitle": "퍼즐 시드 열기",
+    "seedPlaceholder": "예: A101 또는 공유 링크",
+    "seedApply": "불러오기",
+    "dragFromStart": "이중 원 시작점에서 드래그하세요.",
+    "dragFromHead": "선 끝에서 계속 드래그하세요.",
+    "resetDone": "보드가 초기화되었습니다",
+    "undo": "되돌리기"
   },
   "es": {
     "name": "Español",
@@ -1544,10 +1718,21 @@ const messages = {
     "rule4": "En escritorio puedes arrastrar, hacer clic o usar **flechas / WASD**. **Z** retroceder, **H** pista, **R** reiniciar, **M** silencio.",
     "privacyNote": "El progreso y los ajustes se guardan **solo en tu dispositivo**.",
     "soundNote": "Sonidos pentatónicos generados con Web Audio. El modo silencio puede apagarlos.",
-    "betaNote": "v001 · Beta — puzle principal, racha diaria, semillas infinitas y modo sin conexión.",
+    "betaNote": "v002 · Beta — puzle principal, racha diaria, semillas infinitas y modo sin conexión.",
     "crashMessage": "Ocurrió un error inesperado. Tu progreso sigue guardado.",
     "crashReset": "Restablecer datos",
-    "crashReload": "Recargar"
+    "crashReload": "Recargar",
+    "seedLabel": "Código",
+    "seedCopied": "Enlace de reto copiado",
+    "seedCopyAria": "Copiar enlace de reto",
+    "seedEnterAria": "Introducir código",
+    "seedDialogTitle": "Abrir código de nivel",
+    "seedPlaceholder": "ej. A101 o enlace",
+    "seedApply": "Cargar",
+    "dragFromStart": "Arrastra desde el punto de inicio.",
+    "dragFromHead": "Continúa desde la punta de la línea.",
+    "resetDone": "Tablero reiniciado",
+    "undo": "Deshacer"
   },
   "pt": {
     "name": "Português",
@@ -1615,10 +1800,21 @@ const messages = {
     "rule4": "No computador, arraste, clique ou use **setas / WASD**. **Z** volta, **H** dica, **R** reinicia, **M** silencia.",
     "privacyNote": "Progresso e preferências ficam **apenas neste dispositivo**.",
     "soundNote": "Notas pentatônicas geradas via Web Audio. O modo silencioso pode mutar o áudio.",
-    "betaNote": "v001 · Beta — jogo principal, sequência diária, sementes infinitas e uso offline.",
+    "betaNote": "v002 · Beta — jogo principal, sequência diária, sementes infinitas e uso offline.",
     "crashMessage": "Ocorreu um erro inesperado. Seu progresso foi preservado.",
     "crashReset": "Redefinir dados",
-    "crashReload": "Recarregar"
+    "crashReload": "Recarregar",
+    "seedLabel": "Código",
+    "seedCopied": "Link de desafio copiado",
+    "seedCopyAria": "Copiar link de desafio",
+    "seedEnterAria": "Inserir código",
+    "seedDialogTitle": "Abrir código da fase",
+    "seedPlaceholder": "ex. A101 ou link",
+    "seedApply": "Carregar",
+    "dragFromStart": "Arraste a partir do ponto inicial.",
+    "dragFromHead": "Continue a partir da ponta da linha.",
+    "resetDone": "Tabuleiro reiniciado",
+    "undo": "Desfazer"
   },
   "fr": {
     "name": "Français",
@@ -1686,10 +1882,21 @@ const messages = {
     "rule4": "Sur ordinateur : glisser, cliquer ou **flèches / WASD**. **Z** reculer, **H** indice, **R** réinitialiser, **M** muet.",
     "privacyNote": "Progression et réglages restent **uniquement sur votre appareil**.",
     "soundNote": "Notes pentatoniques synthétisées via Web Audio. Le mode silencieux peut couper le son.",
-    "betaNote": "v001 · Beta — grilles quotidiennes, mode infini et version hors ligne.",
+    "betaNote": "v002 · Beta — grilles quotidiennes, mode infini et version hors ligne.",
     "crashMessage": "Une erreur inattendue est survenue. Votre progression reste enregistrée.",
     "crashReset": "Réinitialiser",
-    "crashReload": "Recharger"
+    "crashReload": "Recharger",
+    "seedLabel": "Code",
+    "seedCopied": "Lien de défi copié",
+    "seedCopyAria": "Copier le lien de défi",
+    "seedEnterAria": "Saisir un code",
+    "seedDialogTitle": "Ouvrir un code de grille",
+    "seedPlaceholder": "ex. A101 ou lien",
+    "seedApply": "Charger",
+    "dragFromStart": "Glissez depuis le point de départ.",
+    "dragFromHead": "Continuez depuis le bout du tracé.",
+    "resetDone": "Grille réinitialisée",
+    "undo": "Annuler"
   },
   "de": {
     "name": "Deutsch",
@@ -1757,10 +1964,21 @@ const messages = {
     "rule4": "Am Desktop per Ziehen, Klick oder **Pfeiltasten / WASD**. **Z** zurück, **H** Hinweis, **R** Neustart, **M** stumm.",
     "privacyNote": "Spielstand und Einstellungen bleiben **nur auf diesem Gerät**.",
     "soundNote": "Pentatonische Klänge über Web Audio. Der Lautlos-Schalter kann sie stummschalten.",
-    "betaNote": "v001 · Beta — Tagesrätsel, Endlosmodus und Offline-Datei bereit.",
+    "betaNote": "v002 · Beta — Tagesrätsel, Endlosmodus und Offline-Datei bereit.",
     "crashMessage": "Unerwarteter Fehler. Dein Spielstand ist gesichert.",
     "crashReset": "Daten zurücksetzen",
-    "crashReload": "Neu laden"
+    "crashReload": "Neu laden",
+    "seedLabel": "Code",
+    "seedCopied": "Herausforderungslink kopiert",
+    "seedCopyAria": "Herausforderungslink kopieren",
+    "seedEnterAria": "Code eingeben",
+    "seedDialogTitle": "Level-Code öffnen",
+    "seedPlaceholder": "z. B. A101 oder Link",
+    "seedApply": "Laden",
+    "dragFromStart": "Vom Startring aus ziehen.",
+    "dragFromHead": "An der Linienspitze weiterziehen.",
+    "resetDone": "Feld zurückgesetzt",
+    "undo": "Rückgängig"
   },
   "it": {
     "name": "Italiano",
@@ -1828,10 +2046,21 @@ const messages = {
     "rule4": "Su computer trascina, clicca o usa **frecce / WASD**. **Z** indietro, **H** aiuto, **R** azzera, **M** muto.",
     "privacyNote": "Progressi e impostazioni restano **solo su questo dispositivo**.",
     "soundNote": "Note pentatoniche con Web Audio. La modalità silenziosa può disattivare il suono.",
-    "betaNote": "v001 · Beta — sfide giornaliere, modalità infinita e file offline.",
+    "betaNote": "v002 · Beta — sfide giornaliere, modalità infinita e file offline.",
     "crashMessage": "Si è verificato un errore imprevisto. I tuoi progressi sono salvi.",
     "crashReset": "Ripristina dati",
-    "crashReload": "Ricarica"
+    "crashReload": "Ricarica",
+    "seedLabel": "Codice",
+    "seedCopied": "Link della sfida copiato",
+    "seedCopyAria": "Copia link della sfida",
+    "seedEnterAria": "Inserisci codice",
+    "seedDialogTitle": "Apri codice livello",
+    "seedPlaceholder": "es. A101 o link",
+    "seedApply": "Carica",
+    "dragFromStart": "Trascina dal punto iniziale.",
+    "dragFromHead": "Continua dalla punta della linea.",
+    "resetDone": "Griglia reimpostata",
+    "undo": "Annulla"
   },
   "ru": {
     "name": "Русский",
@@ -1899,10 +2128,21 @@ const messages = {
     "rule4": "На ПК: перетаскивание, клики или **стрелки / WASD**. **Z** назад, **H** подсказка, **R** сброс, **M** звук.",
     "privacyNote": "Прогресс и настройки хранятся **только на этом устройстве**.",
     "soundNote": "Пентатонические звуки через Web Audio. Беззвучный режим может отключать звук.",
-    "betaNote": "v001 · Beta — ежедневные задачи, бесконечный режим и офлайн-файл.",
+    "betaNote": "v002 · Beta — ежедневные задачи, бесконечный режим и офлайн-файл.",
     "crashMessage": "Непредвиденная ошибка. Прогресс сохранён.",
     "crashReset": "Сбросить данные",
-    "crashReload": "Обновить"
+    "crashReload": "Обновить",
+    "seedLabel": "Код",
+    "seedCopied": "Ссылка на уровень скопирована",
+    "seedCopyAria": "Скопировать ссылку на уровень",
+    "seedEnterAria": "Ввести код",
+    "seedDialogTitle": "Открыть код уровня",
+    "seedPlaceholder": "напр. A101 или ссылка",
+    "seedApply": "Открыть",
+    "dragFromStart": "Ведите от стартового кольца.",
+    "dragFromHead": "Продолжайте от конца линии.",
+    "resetDone": "Поле сброшено",
+    "undo": "Отменить"
   },
   "tr": {
     "name": "Türkçe",
@@ -1970,10 +2210,21 @@ const messages = {
     "rule4": "Bilgisayarda sürükleyin, tıklayın veya **ok / WASD** kullanın. **Z** geri, **H** ipucu, **R** sıfırla, **M** sessiz.",
     "privacyNote": "İlerleme ve ayarlar **yalnızca cihazınızda** saklanır.",
     "soundNote": "Web Audio ile beş sesli tonlar çalar. Sessiz mod sesi kapatabilir.",
-    "betaNote": "v001 · Beta — günlük seri, sonsuz mod ve çevrimdışı dosya hazır.",
+    "betaNote": "v002 · Beta — günlük seri, sonsuz mod ve çevrimdışı dosya hazır.",
     "crashMessage": "Beklenmeyen bir hata oluştu. İlerlemeniz güvende.",
     "crashReset": "Verileri sıfırla",
-    "crashReload": "Yeniden yükle"
+    "crashReload": "Yeniden yükle",
+    "seedLabel": "Kod",
+    "seedCopied": "Meydan okuma bağlantısı kopyalandı",
+    "seedCopyAria": "Meydan okuma bağlantısını kopyala",
+    "seedEnterAria": "Kod gir",
+    "seedDialogTitle": "Bulmaca kodunu aç",
+    "seedPlaceholder": "örn. A101 veya bağlantı",
+    "seedApply": "Yükle",
+    "dragFromStart": "Başlangıç halkasından sürükleyin.",
+    "dragFromHead": "Çizginin ucundan devam edin.",
+    "resetDone": "Tahta sıfırlandı",
+    "undo": "Geri al"
   },
   "ar": {
     "name": "العربية",
@@ -2041,10 +2292,21 @@ const messages = {
     "rule4": "على الحاسوب اسحب أو انقر أو استخدم **الأسهم / WASD**. **Z** تراجع، **H** تلميح، **R** إعادة، **M** كتم.",
     "privacyNote": "تبقى جميع البيانات والإعدادات **على جهازك فقط**.",
     "soundNote": "نغمات خماسية عبر Web Audio. قد يكتمها الوضع الصامت.",
-    "betaNote": "v001 · Beta — الألغاز اليومية والوضع اللانهائي والملف غير المتصل جاهزة.",
+    "betaNote": "v002 · Beta — الألغاز اليومية والوضع اللانهائي والملف غير المتصل جاهزة.",
     "crashMessage": "حدث خطأ غير متوقع. تقدمك ما زال محفوظًا.",
     "crashReset": "إعادة البيانات",
-    "crashReload": "إعادة تحميل"
+    "crashReload": "إعادة تحميل",
+    "seedLabel": "الرمز",
+    "seedCopied": "تم نسخ رابط التحدي",
+    "seedCopyAria": "نسخ رابط التحدي",
+    "seedEnterAria": "إدخال رمز اللغز",
+    "seedDialogTitle": "فتح رمز اللغز",
+    "seedPlaceholder": "مثال A101 أو رابط",
+    "seedApply": "تحميل",
+    "dragFromStart": "اسحب من دائرة البداية.",
+    "dragFromHead": "واصل السحب من طرف الخط.",
+    "resetDone": "تمت إعادة ضبط اللوحة",
+    "undo": "تراجع"
   },
   "hi": {
     "name": "हिन्दी",
@@ -2112,10 +2374,21 @@ const messages = {
     "rule4": "कंप्यूटर पर ड्रैग करें, क्लिक करें या **तीर / WASD** उपयोग करें। **Z** पीछे, **H** संकेत, **R** रीसेट, **M** म्यूट।",
     "privacyNote": "सभी प्रगति और सेटिंग **केवल आपके डिवाइस पर** रहती हैं।",
     "soundNote": "Web Audio से पंचम स्वर बजते हैं। साइलेंट मोड आवाज़ बंद कर सकता है।",
-    "betaNote": "v001 · Beta — दैनिक क्रम, अंतहीन कोड और ऑफ़लाइन फ़ाइल तैयार हैं।",
+    "betaNote": "v002 · Beta — दैनिक क्रम, अंतहीन कोड और ऑफ़लाइन फ़ाइल तैयार हैं।",
     "crashMessage": "अनपेक्षित त्रुटि हुई। आपका डेटा सुरक्षित है।",
     "crashReset": "डेटा रीसेट",
-    "crashReload": "रीलोड"
+    "crashReload": "रीलोड",
+    "seedLabel": "कोड",
+    "seedCopied": "चैलेंज लिंक कॉपी हो गया",
+    "seedCopyAria": "चैलेंज लिंक कॉपी करें",
+    "seedEnterAria": "कोड दर्ज करें",
+    "seedDialogTitle": "पहेली कोड खोलें",
+    "seedPlaceholder": "जैसे A101 या लिंक",
+    "seedApply": "लोड करें",
+    "dragFromStart": "शुरुआती गोल बिंदु से खींचें।",
+    "dragFromHead": "रेखा के सिरे से आगे खींचें।",
+    "resetDone": "बोर्ड रीसेट किया गया",
+    "undo": "पूर्ववत करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -2183,10 +2456,21 @@ const messages = {
     "rule4": "কম্পিউটারে ড্র্যাগ, ক্লিক বা **তীর / WASD**। **Z** পিছনে, **H** ইঙ্গিত, **R** রিসেট, **M** নীরব।",
     "privacyNote": "সব অগ্রগতি ও সেটিং **শুধু আপনার ডিভাইসে** থাকে।",
     "soundNote": "Web Audio দিয়ে সুর বাজে। সাইলেন্ট মোডে শব্দ বন্ধ থাকতে পারে।",
-    "betaNote": "v001 · Beta — দৈনিক ধারা, অন্তহীন কোড ও অফলাইন ফাইল প্রস্তুত।",
+    "betaNote": "v002 · Beta — দৈনিক ধারা, অন্তহীন কোড ও অফলাইন ফাইল প্রস্তুত।",
     "crashMessage": "অপ্রত্যাশিত ত্রুটি হয়েছে। আপনার ডেটা সুরক্ষিত আছে।",
     "crashReset": "ডেটা রিসেট",
-    "crashReload": "রিলোড"
+    "crashReload": "রিলোড",
+    "seedLabel": "কোড",
+    "seedCopied": "চ্যালেঞ্জ লিংক কপি হয়েছে",
+    "seedCopyAria": "চ্যালেঞ্জ লিংক কপি করুন",
+    "seedEnterAria": "কোড লিখুন",
+    "seedDialogTitle": "পাজল কোড খুলুন",
+    "seedPlaceholder": "যেমন A101 বা লিংক",
+    "seedApply": "লোড করুন",
+    "dragFromStart": "শুরুর বৃত্ত থেকে টানুন।",
+    "dragFromHead": "রেখার প্রান্ত থেকে আবার টানুন।",
+    "resetDone": "বোর্ড রিসেট হয়েছে",
+    "undo": "পূর্বাবস্থায় ফিরুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -2254,10 +2538,21 @@ const messages = {
     "rule4": "Di komputer: seret, klik, atau **panah / WASD**. **Z** mundur, **H** petunjuk, **R** ulang, **M** bisu.",
     "privacyNote": "Progres dan pengaturan **hanya tersimpan di perangkat Anda**.",
     "soundNote": "Nada pentatonik via Web Audio. Mode senyap dapat membisukan suara.",
-    "betaNote": "v001 · Beta — teka-teki harian, mode kode, dan file offline siap.",
+    "betaNote": "v002 · Beta — teka-teki harian, mode kode, dan file offline siap.",
     "crashMessage": "Terjadi kesalahan tak terduga. Progres Anda tetap aman.",
     "crashReset": "Reset data",
-    "crashReload": "Muat ulang"
+    "crashReload": "Muat ulang",
+    "seedLabel": "Kode",
+    "seedCopied": "Tautan tantangan disalin",
+    "seedCopyAria": "Salin tautan tantangan",
+    "seedEnterAria": "Masukkan kode",
+    "seedDialogTitle": "Buka kode teka-teki",
+    "seedPlaceholder": "mis. A101 atau tautan",
+    "seedApply": "Muat",
+    "dragFromStart": "Seret dari titik awal.",
+    "dragFromHead": "Lanjutkan dari ujung garis.",
+    "resetDone": "Papan direset",
+    "undo": "Urungkan"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -2325,10 +2620,21 @@ const messages = {
     "rule4": "Trên máy tính: kéo, nhấp hoặc **phím mũi tên / WASD**. **Z** lùi, **H** gợi ý, **R** làm lại, **M** tắt tiếng.",
     "privacyNote": "Tiến độ và cài đặt **chỉ lưu trên thiết bị này**.",
     "soundNote": "Âm ngũ cung bằng Web Audio. Chế độ im lặng có thể tắt âm.",
-    "betaNote": "v001 · Beta — chuỗi ngày, mã vô tận và bản ngoại tuyến sẵn sàng.",
+    "betaNote": "v002 · Beta — chuỗi ngày, mã vô tận và bản ngoại tuyến sẵn sàng.",
     "crashMessage": "Đã xảy ra lỗi ngoài ý muốn. Tiến độ vẫn được lưu.",
     "crashReset": "Đặt lại dữ liệu",
-    "crashReload": "Tải lại"
+    "crashReload": "Tải lại",
+    "seedLabel": "Mã",
+    "seedCopied": "Đã sao chép liên kết thử thách",
+    "seedCopyAria": "Sao chép liên kết thử thách",
+    "seedEnterAria": "Nhập mã màn chơi",
+    "seedDialogTitle": "Mở mã màn chơi",
+    "seedPlaceholder": "VD: A101 hoặc liên kết",
+    "seedApply": "Tải",
+    "dragFromStart": "Kéo từ vòng tròn bắt đầu.",
+    "dragFromHead": "Tiếp tục kéo từ đầu nét.",
+    "resetDone": "Đã đặt lại bàn chơi",
+    "undo": "Hoàn tác"
   },
   "th": {
     "name": "ไทย",
@@ -2396,10 +2702,21 @@ const messages = {
     "rule4": "บนคอมพิวเตอร์ลาก คลิก หรือใช้**ปุ่มลูกศร / WASD** **Z** ย้อนกลับ **H** คำใบ้ **R** เริ่มใหม่ **M** ปิดเสียง",
     "privacyNote": "ความคืบหน้าและการตั้งค่า**เก็บไว้ในเครื่องนี้เท่านั้น**",
     "soundNote": "เสียงเพนทาโทนิกจาก Web Audio โหมดเงียบอาจปิดเสียงได้",
-    "betaNote": "v001 · Beta — ด่านรายวัน โหมดรหัส และไฟล์ออฟไลน์พร้อมใช้งาน",
+    "betaNote": "v002 · Beta — ด่านรายวัน โหมดรหัส และไฟล์ออฟไลน์พร้อมใช้งาน",
     "crashMessage": "เกิดข้อผิดพลาดที่ไม่คาดคิด ข้อมูลของคุณยังปลอดภัย",
     "crashReset": "รีเซ็ตข้อมูล",
-    "crashReload": "โหลดใหม่"
+    "crashReload": "โหลดใหม่",
+    "seedLabel": "รหัส",
+    "seedCopied": "คัดลอกลิงก์ท้าทายแล้ว",
+    "seedCopyAria": "คัดลอกลิงก์ท้าทาย",
+    "seedEnterAria": "ใส่รหัสด่าน",
+    "seedDialogTitle": "เปิดรหัสด่าน",
+    "seedPlaceholder": "เช่น A101 หรือลิงก์",
+    "seedApply": "โหลด",
+    "dragFromStart": "ลากจากจุดเริ่มต้นวงกลมคู่",
+    "dragFromHead": "ลากต่อจากปลายเส้น",
+    "resetDone": "รีเซ็ตกระดานแล้ว",
+    "undo": "เลิกทำ"
   }
 };
 
@@ -2564,13 +2881,31 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       if (r > 0 && r < size - 1 && c > 0 && c < size - 1) innerWalls++;
     }
     let degreeSum = 0;
+    let corridorCount = 0;
     for (const cell of solution) {
       const nbs = neighborsOf(cell, size);
-      for (const nb of nbs) if (!wallsSet.has(nb)) degreeSum++;
+      let d = 0;
+      for (const nb of nbs) if (!wallsSet.has(nb)) d++;
+      degreeSum += d;
+      if (d <= 2) corridorCount++;
     }
     const avgDegree = degreeSum / solution.length;
-    // Prefer winding paths with interior stones and natural branching feel.
-    return turnRatio * 2.2 + avgDegree * 0.65 + Math.min(innerWalls, 2) * 0.45;
+    const corridorRatio = corridorCount / solution.length;
+
+    // Penalize wide-open 2x2 wall-free blocks that make snake-filling trivial.
+    let open2x2 = 0;
+    for (let r = 0; r < size - 1; r++) {
+      for (let c = 0; c < size - 1; c++) {
+        const a = r * size + c;
+        if (!wallsSet.has(a) && !wallsSet.has(a + 1) && !wallsSet.has(a + size) && !wallsSet.has(a + size + 1)) {
+          open2x2++;
+        }
+      }
+    }
+    const openRatio = open2x2 / Math.max(1, (size - 1) * (size - 1));
+
+    // Prefer winding paths, forced degree-2 corridors, interior walls, and tighter branching.
+    return turnRatio * 2.4 + corridorRatio * 2.1 + Math.min(innerWalls, 4) * 0.55 - avgDegree * 0.45 - openRatio * 1.4;
   }
 
   function validatePuzzle(puzzle) {
@@ -2712,104 +3047,117 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const total = size * size;
     const blocked = new Uint8Array(total);
     for (const w of walls) blocked[w] = 1;
-    const visited = new Uint8Array(blocked);
-    for (const c of currentPath) visited[c] = 1;
-
     const targetLen = walkable;
-    const work = currentPath.slice();
-    let visitedCount = currentPath.length;
-    let nodes = 0;
-    let exhausted = false;
 
-    function degree(cell) {
-      let d = 0;
-      const nbs = neighborsOf(cell, size);
-      for (let i = 0; i < nbs.length; i++) {
-        if (!visited[nbs[i]]) d++;
+    function solvePrefix(prefix, budget) {
+      // Fast check against canonical solution prefix.
+      if (prefix.length <= solution.length) {
+        let same = true;
+        for (let i = 0; i < prefix.length; i++) {
+          if (prefix[i] !== solution[i]) { same = false; break; }
+        }
+        if (same) return { status: 'ok', path: solution.slice() };
       }
-      return d;
-    }
 
-    function isRemainingConnected(fromCell) {
-      const need = targetLen - visitedCount;
-      if (need <= 1) return true;
-      const seen = new Uint8Array(total);
-      const queue = new Int16Array(total);
-      let head = 0, tail = 0;
-      queue[tail++] = fromCell;
-      seen[fromCell] = 1;
-      let reached = 0;
-      while (head < tail) {
-        const cur = queue[head++];
-        const nbs = neighborsOf(cur, size);
+      const visited = new Uint8Array(blocked);
+      for (const c of prefix) visited[c] = 1;
+      const work = prefix.slice();
+      let visitedCount = prefix.length;
+      let nodes = 0;
+      let exhausted = false;
+
+      function degree(cell) {
+        let d = 0;
+        const nbs = neighborsOf(cell, size);
         for (let i = 0; i < nbs.length; i++) {
-          const nb = nbs[i];
-          if (!visited[nb] && !seen[nb]) {
-            seen[nb] = 1;
-            queue[tail++] = nb;
-            reached++;
+          if (!visited[nbs[i]]) d++;
+        }
+        return d;
+      }
+
+      function isRemainingConnected(fromCell) {
+        const need = targetLen - visitedCount;
+        if (need <= 1) return true;
+        const seen = new Uint8Array(total);
+        const queue = new Int16Array(total);
+        let head = 0, tail = 0;
+        queue[tail++] = fromCell;
+        seen[fromCell] = 1;
+        let reached = 0;
+        while (head < tail) {
+          const cur = queue[head++];
+          const nbs = neighborsOf(cur, size);
+          for (let i = 0; i < nbs.length; i++) {
+            const nb = nbs[i];
+            if (!visited[nb] && !seen[nb]) {
+              seen[nb] = 1;
+              queue[tail++] = nb;
+              reached++;
+            }
           }
         }
+        return reached === need;
       }
-      return reached === need;
-    }
 
-    function dfs(cell) {
-      if (visitedCount === targetLen) return true;
-      if (++nodes > nodeBudget) {
-        exhausted = true;
+      function dfs(cell) {
+        if (visitedCount === targetLen) return true;
+        if (++nodes > budget) {
+          exhausted = true;
+          return false;
+        }
+        if (!isRemainingConnected(cell)) return false;
+
+        const nbs = neighborsOf(cell, size).filter(nb => !visited[nb]);
+        if (!nbs.length) return false;
+        nbs.sort((a, b) => degree(a) - degree(b));
+
+        for (let i = 0; i < nbs.length; i++) {
+          const nb = nbs[i];
+          visited[nb] = 1;
+          visitedCount++;
+          work.push(nb);
+          if (dfs(nb)) return true;
+          work.pop();
+          visitedCount--;
+          visited[nb] = 0;
+          if (exhausted) return false;
+        }
         return false;
       }
-      if (!isRemainingConnected(cell)) return false;
 
-      const nbs = neighborsOf(cell, size).filter(nb => !visited[nb]);
-      if (!nbs.length) return false;
-      // Warnsdorff order: explore tighter cells first.
-      nbs.sort((a, b) => degree(a) - degree(b));
-
-      // Prune if two or more unvisited cells other than the target become dead ends (degree 0).
-      for (let i = 0; i < nbs.length; i++) {
-        const nb = nbs[i];
-        visited[nb] = 1;
-        visitedCount++;
-        work.push(nb);
-        if (dfs(nb)) return true;
-        work.pop();
-        visitedCount--;
-        visited[nb] = 0;
-        if (exhausted) return false;
-      }
-      return false;
+      if (visitedCount === targetLen) return { status: 'solved', path: work };
+      if (dfs(prefix[prefix.length - 1])) return { status: 'ok', path: work };
+      return { status: exhausted ? 'unknown' : 'deadend', path: null };
     }
 
-    if (visitedCount === targetLen) return { status: 'solved', path: work, backtrackTo: work.length - 1 };
-    if (dfs(currentPath[currentPath.length - 1])) {
-      return { status: 'ok', path: work, backtrackTo: currentPath.length - 1 };
+    const mainRes = solvePrefix(currentPath, nodeBudget);
+    if (mainRes.status === 'solved') {
+      return { status: 'solved', path: mainRes.path, backtrackTo: mainRes.path.length - 1 };
     }
-    if (exhausted) {
-      // Fallback: find deepest matching prefix of canonical solution.
-      let common = 0;
-      while (common < currentPath.length && common < solution.length && currentPath[common] === solution[common]) {
-        common++;
-      }
-      return { status: 'unknown', path: solution.slice(), backtrackTo: Math.max(0, common - 1) };
+    if (mainRes.status === 'ok') {
+      return { status: 'ok', path: mainRes.path, backtrackTo: currentPath.length - 1 };
     }
 
-    // Confirmed dead end: compute the deepest index along currentPath that still leads to canonical solution or is solvable.
-    let bestBacktrack = 0;
+    // Walk back along currentPath to find the deepest prefix that is genuinely solvable
+    // (works for alternate valid routes too, not just the canonical solution prefix).
+    const subBudget = Math.max(1500, Math.min(4000, Math.floor(nodeBudget / 6)));
+    let bestBacktrack = -1;
     for (let k = currentPath.length - 1; k >= 1; k--) {
-      if (k <= solution.length) {
-        let same = true;
-        for (let i = 0; i < k; i++) {
-          if (currentPath[i] !== solution[i]) { same = false; break; }
-        }
-        if (same) {
-          bestBacktrack = k - 1;
-          break;
-        }
+      const check = solvePrefix(currentPath.slice(0, k), subBudget);
+      if (check.status === 'ok' || check.status === 'solved') {
+        bestBacktrack = k - 1;
+        break;
       }
     }
-    return { status: 'deadend', path: null, backtrackTo: bestBacktrack };
+
+    if (mainRes.status === 'unknown') {
+      const fallbackIdx = bestBacktrack >= 0
+        ? bestBacktrack
+        : Math.max(0, currentPath.length - 2);
+      return { status: 'unknown', path: solution.slice(), backtrackTo: fallbackIdx };
+    }
+
+    return { status: 'deadend', path: null, backtrackTo: bestBacktrack >= 0 ? bestBacktrack : 0 };
   }
 
   // Computes step interpolation between two cells when dragging fast diagonally/across cells.
@@ -2906,6 +3254,21 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     return null;
   }
 
+  function parseSeedInput(raw, fallbackSize = 4) {
+    const str = String(raw || '').trim();
+    if (!str) return null;
+    const hashIdx = str.indexOf('#');
+    if (hashIdx !== -1) {
+      const fromHash = parseHashParams(str.slice(hashIdx));
+      if (fromHash?.mode === 'endless' && fromHash.seed) {
+        return { size: fromHash.size, seed: fromHash.seed };
+      }
+    }
+    const cleaned = str.replace(/^#/, '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12);
+    if (!cleaned) return null;
+    return { size: normalizeSize(fallbackSize), seed: cleaned };
+  }
+
   const api = {
     DAILY_SIZES,
     WALL_RANGES,
@@ -2927,7 +3290,8 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     computeDailyStreak,
     formatDuration,
     formatShareText,
-    parseHashParams
+    parseHashParams,
+    parseSeedInput
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -2983,15 +3347,18 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   }
 
   function defaultStore() {
+    const initialSeed = E.randomSeedCode();
     return {
       schemaVersion: SCHEMA_VERSION,
       sound: true,
       mode: 'daily',
       dailyIndex: 0,
       endlessSize: 4,
-      endlessSeed: E.randomSeedCode(),
+      endlessSeed: initialSeed,
+      endlessSeeds: { 4: initialSeed },
       endlessCleared: 0,
       daily: {},
+      runs: {},
       activeRun: null
     };
   }
@@ -3008,6 +3375,12 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       base.dailyIndex = [0, 1, 2].includes(parsed.dailyIndex) ? parsed.dailyIndex : 0;
       base.endlessSize = E.normalizeSize(parsed.endlessSize);
       base.endlessSeed = parsed.endlessSeed ? E.normalizeSeed(parsed.endlessSeed) : base.endlessSeed;
+      base.endlessSeeds = { [base.endlessSize]: base.endlessSeed };
+      if (parsed.endlessSeeds && typeof parsed.endlessSeeds === 'object' && !Array.isArray(parsed.endlessSeeds)) {
+        for (const sz of E.DAILY_SIZES) {
+          if (parsed.endlessSeeds[sz]) base.endlessSeeds[sz] = E.normalizeSeed(parsed.endlessSeeds[sz]);
+        }
+      }
       base.endlessCleared = Number.isFinite(parsed.endlessCleared) && parsed.endlessCleared >= 0
         ? Math.floor(parsed.endlessCleared) : 0;
       if (parsed.daily && typeof parsed.daily === 'object' && !Array.isArray(parsed.daily)) {
@@ -3032,8 +3405,22 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
           key: String(parsed.activeRun.key || ''),
           path: parsed.activeRun.path.filter(n => Number.isInteger(n) && n >= 0 && n < 36),
           backtracks: Math.max(0, Math.floor(Number(parsed.activeRun.backtracks) || 0)),
-          elapsedSec: Math.max(0, Math.floor(Number(parsed.activeRun.elapsedSec) || 0))
+          elapsedSec: Math.max(0, Math.floor(Number(parsed.activeRun.elapsedSec) || 0)),
+          replaying: Boolean(parsed.activeRun.replaying)
         };
+      }
+      if (parsed.runs && typeof parsed.runs === 'object' && !Array.isArray(parsed.runs)) {
+        const cleanRuns = {};
+        for (const [k, r] of Object.entries(parsed.runs).slice(-6)) {
+          if (!r || typeof r !== 'object' || !Array.isArray(r.path)) continue;
+          cleanRuns[k] = {
+            path: r.path.filter(n => Number.isInteger(n) && n >= 0 && n < 36),
+            backtracks: Math.max(0, Math.floor(Number(r.backtracks) || 0)),
+            elapsedSec: Math.max(0, Math.floor(Number(r.elapsedSec) || 0)),
+            replaying: Boolean(r.replaying)
+          };
+        }
+        base.runs = cleanRuns;
       }
       return base;
     } catch {
@@ -3210,6 +3597,14 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     document.getElementById('help')?.setAttribute('aria-label', t.help);
     document.getElementById('close')?.setAttribute('aria-label', t.close);
     document.getElementById('shareClose')?.setAttribute('aria-label', t.close);
+    document.getElementById('seedClose')?.setAttribute('aria-label', t.close);
+    document.getElementById('seedTag')?.setAttribute('aria-label', t.seedCopyAria);
+    document.getElementById('seedInputBtn')?.setAttribute('aria-label', t.seedEnterAria);
+    const seedInput = document.getElementById('seedInput');
+    if (seedInput) {
+      seedInput.placeholder = t.seedPlaceholder;
+      seedInput.setAttribute('aria-label', t.seedDialogTitle);
+    }
     document.getElementById('modeTabs')?.setAttribute('aria-label', t.modeAria);
     document.getElementById('boardSvg')?.setAttribute('aria-label', t.boardAria);
     document.querySelector('.controls')?.setAttribute('aria-label', t.controlsAria);
@@ -3249,17 +3644,48 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     });
   }
 
-  // Toast helper (fixed overlay, never shifts layout).
+  // Toast helper (R098 Top Layer popover with fixed fallback, never shifts layout).
   let toastTimer = null;
-  function showToast(text) {
+  let toastActionHandler = null;
+  function hideToast() {
     const el = document.getElementById('toast');
+    const act = document.getElementById('toastAction');
     if (!el) return;
-    el.textContent = text;
-    el.classList.add('is-visible');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      el.classList.remove('is-visible');
-    }, 1800);
+    el.classList.remove('is-visible', 'has-action');
+    if (act) {
+      act.hidden = true;
+      act.textContent = '';
+    }
+    toastActionHandler = null;
+    if (typeof el.hidePopover === 'function') {
+      try { el.hidePopover(); } catch { /* not open */ }
+    }
+  }
+
+  function showToast(text, options = {}) {
+    const el = document.getElementById('toast');
+    const txt = document.getElementById('toastText');
+    const act = document.getElementById('toastAction');
+    if (!el || !txt) return;
+    clearTimeout(toastTimer);
+    txt.textContent = text;
+    if (options.actionText && typeof options.onAction === 'function' && act) {
+      act.textContent = options.actionText;
+      act.hidden = false;
+      el.classList.add('has-action');
+      toastActionHandler = options.onAction;
+    } else if (act) {
+      act.hidden = true;
+      act.textContent = '';
+      el.classList.remove('has-action');
+      toastActionHandler = null;
+    }
+    if (typeof el.showPopover === 'function') {
+      try { el.showPopover(); } catch { /* already open */ }
+    }
+    el.classList.add('is-visible');
+    toastTimer = setTimeout(hideToast, options.duration || 1900);
   }
 
   // DOM references.
@@ -3281,6 +3707,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       document.getElementById('size6')
     ],
     seedTag: document.getElementById('seedTag'),
+    seedInputBtn: document.getElementById('seedInputBtn'),
     nextEndless: document.getElementById('nextEndless'),
     progressText: document.getElementById('progressText'),
     timerText: document.getElementById('timerText'),
@@ -3301,11 +3728,15 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     shareBtn: document.getElementById('shareBtn'),
     helpBtn: document.getElementById('help'),
     helpDialog: document.getElementById('helpDialog'),
+    seedDialog: document.getElementById('seedDialog'),
+    seedForm: document.getElementById('seedForm'),
+    seedInput: document.getElementById('seedInput'),
     shareDialog: document.getElementById('shareDialog'),
     shareCanvas: document.getElementById('shareCanvas'),
     shareText: document.getElementById('shareText'),
     copyShareBtn: document.getElementById('copyShareBtn'),
     saveShareImgBtn: document.getElementById('saveShareImgBtn'),
+    toastAction: document.getElementById('toastAction'),
     crashReset: document.getElementById('crashReset'),
     crashReload: document.getElementById('crashReload')
   };
@@ -3319,6 +3750,8 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   let elapsedSec = 0;
   let timerId = null;
   let cleared = false;
+  let replayingDaily = false;
+  let resetSnapshot = null;
   let dragging = false;
   let activePointerId = null;
   let hintCells = [];
@@ -3331,6 +3764,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   let pathEl = null;
   let hintEl = null;
   let headEl = null;
+  let startGroupEl = null;
   let backtrackRingEl = null;
   let boardGeom = { size: 4, pad: 12, gap: 8, cell: 78, view: 360 };
 
@@ -3351,15 +3785,27 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
   function syncActiveRun() {
     if (!puzzle) return;
+    const key = currentPuzzleKey();
+    if (!store.runs || typeof store.runs !== 'object') store.runs = {};
     if (cleared) {
       store.activeRun = null;
+      delete store.runs[key];
     } else {
-      store.activeRun = {
-        key: currentPuzzleKey(),
+      const entry = {
         path: path.slice(),
         backtracks,
-        elapsedSec
+        elapsedSec,
+        replaying: replayingDaily
       };
+      store.activeRun = { key, ...entry };
+      if (path.length > 1 || replayingDaily) {
+        delete store.runs[key];
+        store.runs[key] = entry;
+        const keys = Object.keys(store.runs);
+        while (keys.length > 6) delete store.runs[keys.shift()];
+      } else {
+        delete store.runs[key];
+      }
     }
     saveStore();
   }
@@ -3454,7 +3900,9 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const rec = store.daily[todayKey];
     const allDailyDone = puzzle.mode === 'daily' && rec?.cleared?.every(Boolean);
     dom.clearTitle.textContent = allDailyDone ? t.dailyComplete : t.clearedTitle;
-    dom.clearStats.textContent = `${E.formatDuration(elapsedSec)} · ↩${backtracks}`;
+    dom.clearStats.textContent = backtracks > 0
+      ? `${E.formatDuration(elapsedSec)} · ↩${backtracks}`
+      : E.formatDuration(elapsedSec);
     dom.clearBanner.hidden = false;
   }
 
@@ -3551,18 +3999,18 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
     // Start marker (double concentric ink ring).
     const [sx, sy] = cellCenter(puzzle.start);
-    const startGroup = svgEl('g', { 'pointer-events': 'none' });
-    startGroup.append(svgEl('circle', {
+    startGroupEl = svgEl('g', { class: 'start-marker', 'pointer-events': 'none' });
+    startGroupEl.append(svgEl('circle', {
       cx: sx.toFixed(2), cy: sy.toFixed(2),
       r: (boardGeom.cell * 0.24).toFixed(2),
       fill: 'var(--accent-deep)'
     }));
-    startGroup.append(svgEl('circle', {
+    startGroupEl.append(svgEl('circle', {
       cx: sx.toFixed(2), cy: sy.toFixed(2),
       r: (boardGeom.cell * 0.105).toFixed(2),
       fill: 'var(--surface)'
     }));
-    svg.append(startGroup);
+    svg.append(startGroupEl);
 
     // Backtrack warning ring (only visible when dead end detected via Hint).
     backtrackRingEl = svgEl('circle', {
@@ -3634,6 +4082,8 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     stopTimer();
     dragging = false;
     activePointerId = null;
+    resetSnapshot = null;
+    replayingDaily = false;
     todayKey = E.getLocalDateKey();
 
     if (mode === 'daily') {
@@ -3644,6 +4094,8 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       store.mode = 'endless';
       store.endlessSize = E.normalizeSize(size ?? store.endlessSize);
       store.endlessSeed = E.normalizeSeed(seed ?? store.endlessSeed);
+      if (!store.endlessSeeds || typeof store.endlessSeeds !== 'object') store.endlessSeeds = {};
+      store.endlessSeeds[store.endlessSize] = store.endlessSeed;
       puzzle = E.getEndlessPuzzle(store.endlessSize, store.endlessSeed);
     }
 
@@ -3653,8 +4105,12 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     cleared = false;
 
     const key = currentPuzzleKey();
-    if (preserveRun && store.activeRun && store.activeRun.key === key && store.activeRun.path.length > 1) {
-      const candidate = store.activeRun.path;
+    const savedRun = preserveRun
+      ? (store.runs?.[key] || (store.activeRun?.key === key ? store.activeRun : null))
+      : null;
+
+    if (savedRun && Array.isArray(savedRun.path) && (savedRun.path.length > 1 || savedRun.replaying)) {
+      const candidate = savedRun.path;
       const valid = candidate[0] === puzzle.start &&
         candidate.every((cell, i) =>
           cell >= 0 && cell < puzzle.size * puzzle.size &&
@@ -3664,8 +4120,9 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
         );
       if (valid) {
         path = candidate.slice();
-        backtracks = store.activeRun.backtracks || 0;
-        elapsedSec = store.activeRun.elapsedSec || 0;
+        backtracks = savedRun.backtracks || 0;
+        elapsedSec = savedRun.elapsedSec || 0;
+        replayingDaily = Boolean(savedRun.replaying);
       }
     } else if (puzzle.mode === 'daily' && store.daily[todayKey]?.cleared?.[puzzle.dailyIndex]) {
       // Show completed daily board softly if returning to an already cleared stage.
@@ -3686,6 +4143,8 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
   function handleCleared() {
     cleared = true;
+    replayingDaily = false;
+    resetSnapshot = null;
     dragging = false;
     stopTimer();
     clearHint();
@@ -3703,6 +4162,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     }
 
     store.activeRun = null;
+    if (store.runs) delete store.runs[currentPuzzleKey()];
     saveStore();
     updatePathVisuals(path[path.length - 1]);
     updateHeaderIndicators();
@@ -3775,6 +4235,17 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     return row * size + col;
   }
 
+  function pulseGuide() {
+    const target = path.length > 1 ? headEl : startGroupEl;
+    if (target) {
+      target.classList.remove('is-pulse');
+      void target.getBoundingClientRect();
+      target.classList.add('is-pulse');
+    }
+    hintMessageState = { kind: 'muted', key: path.length > 1 ? 'dragFromHead' : 'dragFromStart' };
+    updateStatusText();
+  }
+
   function bindBoardEvents() {
     const svg = dom.boardSvg;
     svg.addEventListener('pointerdown', event => {
@@ -3782,17 +4253,24 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       ensureAudio();
       if (cleared) return;
       const cell = cellFromPointerEvent(event);
-      if (cell < 0 || wallSet.has(cell)) return;
+      if (cell < 0) return;
+      if (wallSet.has(cell)) {
+        pulseGuide();
+        return;
+      }
 
       const head = path[path.length - 1];
       const onPathIdx = path.indexOf(cell);
 
       if (cell === head || E.areAdjacent(head, cell, puzzle.size) || (onPathIdx !== -1 && onPathIdx < path.length - 1)) {
+        resetSnapshot = null;
         dragging = true;
         activePointerId = event.pointerId;
         try { svg.setPointerCapture(event.pointerId); } catch { /* ignore */ }
         if (cell !== head) attemptStepTo(cell);
         event.preventDefault();
+      } else {
+        pulseGuide();
       }
     });
 
@@ -3831,15 +4309,53 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       hintMessageState = { kind: 'warn', key: 'deadEnd', n: backSteps };
     } else {
       hintCells = [];
-      backtrackHighlight = -1;
-      hintMessageState = { kind: 'warn', key: 'hintUnknown' };
+      const backIdx = Number.isInteger(res.backtrackTo) ? Math.max(0, Math.min(path.length - 1, res.backtrackTo)) : -1;
+      if (backIdx >= 0 && backIdx < path.length - 1) {
+        backtrackHighlight = path[backIdx];
+        const backSteps = Math.max(1, path.length - 1 - backIdx);
+        hintMessageState = { kind: 'warn', key: 'deadEnd', n: backSteps };
+      } else {
+        backtrackHighlight = -1;
+        hintMessageState = { kind: 'warn', key: 'hintUnknown' };
+      }
     }
     updateHintOverlay();
     updateStatusText();
   }
 
-  function resetCurrent() {
+  function undoReset() {
+    if (!resetSnapshot || resetSnapshot.key !== currentPuzzleKey()) return;
     stopTimer();
+    path = resetSnapshot.path.slice();
+    backtracks = resetSnapshot.backtracks;
+    elapsedSec = resetSnapshot.elapsedSec;
+    cleared = resetSnapshot.cleared;
+    replayingDaily = resetSnapshot.replayingDaily;
+    resetSnapshot = null;
+    hideToast();
+    clearHint();
+    updatePathVisuals(path[path.length - 1]);
+    updateClearBanner();
+    syncActiveRun();
+    startTimerIfNeeded();
+  }
+
+  function resetCurrent() {
+    const canRestore = path.length > 3 || cleared;
+    if (canRestore) {
+      resetSnapshot = {
+        key: currentPuzzleKey(),
+        path: path.slice(),
+        backtracks,
+        elapsedSec,
+        cleared,
+        replayingDaily
+      };
+    } else {
+      resetSnapshot = null;
+    }
+    stopTimer();
+    replayingDaily = puzzle.mode === 'daily' && Boolean(store.daily[todayKey]?.cleared?.[puzzle.dailyIndex]);
     path = [puzzle.start];
     backtracks = 0;
     elapsedSec = 0;
@@ -3848,6 +4364,14 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     updatePathVisuals(puzzle.start);
     updateClearBanner();
     syncActiveRun();
+    if (canRestore) {
+      const t = getWords();
+      showToast(t.resetDone, {
+        actionText: t.undo,
+        onAction: undoReset,
+        duration: 3600
+      });
+    }
   }
 
   function goNext() {
@@ -3930,7 +4454,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       ctx.fillStyle = '#5c6058';
       ctx.font = '500 20px ui-monospace, SFMono-Regular, monospace';
       ctx.fillText(`${E.formatDuration(elapsedSec)} · ↩${backtracks}`, 286, 266);
-      ctx.fillText(`Seed #${puzzle.seedCode}`, 286, 304);
+      ctx.fillText(`${t.seedLabel} #${puzzle.seedCode}`, 286, 304);
     }
 
     // Quiet attribution footer.
@@ -4074,8 +4598,44 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     dom.sizeBtns.forEach(btn => {
       btn.addEventListener('click', () => {
         const s = Number(btn.dataset.size);
-        loadPuzzle({ mode: 'endless', size: s, seed: E.randomSeedCode(), preserveRun: false });
+        if (store.mode === 'endless' && store.endlessSize === s) return;
+        const savedSeed = store.endlessSeeds?.[s] || E.randomSeedCode();
+        loadPuzzle({ mode: 'endless', size: s, seed: savedSeed, preserveRun: true });
       });
+    });
+
+    dom.seedTag?.addEventListener('click', async () => {
+      if (!puzzle || puzzle.mode !== 'endless') return;
+      const t = getWords();
+      const link = `${SITE_URL}#mode=endless&size=${puzzle.size}&seed=${encodeURIComponent(puzzle.seedCode)}`;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(link);
+          showToast(t.seedCopied);
+          return;
+        }
+        throw Error('Clipboard unavailable');
+      } catch {
+        openShareDialog();
+      }
+    });
+
+    dom.seedInputBtn?.addEventListener('click', () => {
+      if (dom.seedInput) dom.seedInput.value = puzzle?.seedCode || '';
+      dom.seedDialog?.showModal();
+      dom.seedInput?.select();
+    });
+
+    dom.seedForm?.addEventListener('submit', event => {
+      event.preventDefault();
+      const parsed = E.parseSeedInput(dom.seedInput?.value, store.endlessSize);
+      if (!parsed) return;
+      dom.seedDialog?.close();
+      loadPuzzle({ mode: 'endless', size: parsed.size, seed: parsed.seed, preserveRun: true });
+    });
+
+    dom.toastAction?.addEventListener('click', () => {
+      if (typeof toastActionHandler === 'function') toastActionHandler();
     });
 
     dom.nextEndless.addEventListener('click', () => {
@@ -4103,7 +4663,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     });
 
     // Backdrop click closes dialogs cleanly.
-    for (const dlg of [dom.helpDialog, dom.shareDialog]) {
+    for (const dlg of [dom.helpDialog, dom.shareDialog, dom.seedDialog].filter(Boolean)) {
       dlg.addEventListener('click', event => {
         if (event.target === dlg) dlg.close();
       });
@@ -4123,9 +4683,10 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       if (event.key === 'Escape') {
         if (dom.helpDialog.open) dom.helpDialog.close();
         if (dom.shareDialog.open) dom.shareDialog.close();
+        if (dom.seedDialog?.open) dom.seedDialog.close();
         return;
       }
-      if (dom.helpDialog.open || dom.shareDialog.open) return;
+      if (dom.helpDialog.open || dom.shareDialog.open || dom.seedDialog?.open) return;
 
       const key = event.key;
       if (key === '?') {
@@ -4134,10 +4695,20 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
         return;
       }
       const lower = key.toLowerCase();
+      if (cleared && (key === 'Enter' || lower === 'n')) {
+        event.preventDefault();
+        goNext();
+        return;
+      }
       if (lower === 'm') { dom.soundBtn.click(); return; }
       if (lower === 'h') { triggerHint(); return; }
       if (lower === 'r') { resetCurrent(); return; }
       if (lower === 'z' || key === 'Backspace') {
+        if (path.length === 1 && !cleared && resetSnapshot) {
+          event.preventDefault();
+          undoReset();
+          return;
+        }
         if (path.length > 1 && !cleared) {
           event.preventDefault();
           attemptStepTo(path[path.length - 2]);

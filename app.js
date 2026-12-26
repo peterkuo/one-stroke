@@ -46,15 +46,18 @@
   }
 
   function defaultStore() {
+    const initialSeed = E.randomSeedCode();
     return {
       schemaVersion: SCHEMA_VERSION,
       sound: true,
       mode: 'daily',
       dailyIndex: 0,
       endlessSize: 4,
-      endlessSeed: E.randomSeedCode(),
+      endlessSeed: initialSeed,
+      endlessSeeds: { 4: initialSeed },
       endlessCleared: 0,
       daily: {},
+      runs: {},
       activeRun: null
     };
   }
@@ -71,6 +74,12 @@
       base.dailyIndex = [0, 1, 2].includes(parsed.dailyIndex) ? parsed.dailyIndex : 0;
       base.endlessSize = E.normalizeSize(parsed.endlessSize);
       base.endlessSeed = parsed.endlessSeed ? E.normalizeSeed(parsed.endlessSeed) : base.endlessSeed;
+      base.endlessSeeds = { [base.endlessSize]: base.endlessSeed };
+      if (parsed.endlessSeeds && typeof parsed.endlessSeeds === 'object' && !Array.isArray(parsed.endlessSeeds)) {
+        for (const sz of E.DAILY_SIZES) {
+          if (parsed.endlessSeeds[sz]) base.endlessSeeds[sz] = E.normalizeSeed(parsed.endlessSeeds[sz]);
+        }
+      }
       base.endlessCleared = Number.isFinite(parsed.endlessCleared) && parsed.endlessCleared >= 0
         ? Math.floor(parsed.endlessCleared) : 0;
       if (parsed.daily && typeof parsed.daily === 'object' && !Array.isArray(parsed.daily)) {
@@ -95,8 +104,22 @@
           key: String(parsed.activeRun.key || ''),
           path: parsed.activeRun.path.filter(n => Number.isInteger(n) && n >= 0 && n < 36),
           backtracks: Math.max(0, Math.floor(Number(parsed.activeRun.backtracks) || 0)),
-          elapsedSec: Math.max(0, Math.floor(Number(parsed.activeRun.elapsedSec) || 0))
+          elapsedSec: Math.max(0, Math.floor(Number(parsed.activeRun.elapsedSec) || 0)),
+          replaying: Boolean(parsed.activeRun.replaying)
         };
+      }
+      if (parsed.runs && typeof parsed.runs === 'object' && !Array.isArray(parsed.runs)) {
+        const cleanRuns = {};
+        for (const [k, r] of Object.entries(parsed.runs).slice(-6)) {
+          if (!r || typeof r !== 'object' || !Array.isArray(r.path)) continue;
+          cleanRuns[k] = {
+            path: r.path.filter(n => Number.isInteger(n) && n >= 0 && n < 36),
+            backtracks: Math.max(0, Math.floor(Number(r.backtracks) || 0)),
+            elapsedSec: Math.max(0, Math.floor(Number(r.elapsedSec) || 0)),
+            replaying: Boolean(r.replaying)
+          };
+        }
+        base.runs = cleanRuns;
       }
       return base;
     } catch {
@@ -273,6 +296,14 @@
     document.getElementById('help')?.setAttribute('aria-label', t.help);
     document.getElementById('close')?.setAttribute('aria-label', t.close);
     document.getElementById('shareClose')?.setAttribute('aria-label', t.close);
+    document.getElementById('seedClose')?.setAttribute('aria-label', t.close);
+    document.getElementById('seedTag')?.setAttribute('aria-label', t.seedCopyAria);
+    document.getElementById('seedInputBtn')?.setAttribute('aria-label', t.seedEnterAria);
+    const seedInput = document.getElementById('seedInput');
+    if (seedInput) {
+      seedInput.placeholder = t.seedPlaceholder;
+      seedInput.setAttribute('aria-label', t.seedDialogTitle);
+    }
     document.getElementById('modeTabs')?.setAttribute('aria-label', t.modeAria);
     document.getElementById('boardSvg')?.setAttribute('aria-label', t.boardAria);
     document.querySelector('.controls')?.setAttribute('aria-label', t.controlsAria);
@@ -312,17 +343,48 @@
     });
   }
 
-  // Toast helper (fixed overlay, never shifts layout).
+  // Toast helper (R098 Top Layer popover with fixed fallback, never shifts layout).
   let toastTimer = null;
-  function showToast(text) {
+  let toastActionHandler = null;
+  function hideToast() {
     const el = document.getElementById('toast');
+    const act = document.getElementById('toastAction');
     if (!el) return;
-    el.textContent = text;
-    el.classList.add('is-visible');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      el.classList.remove('is-visible');
-    }, 1800);
+    el.classList.remove('is-visible', 'has-action');
+    if (act) {
+      act.hidden = true;
+      act.textContent = '';
+    }
+    toastActionHandler = null;
+    if (typeof el.hidePopover === 'function') {
+      try { el.hidePopover(); } catch { /* not open */ }
+    }
+  }
+
+  function showToast(text, options = {}) {
+    const el = document.getElementById('toast');
+    const txt = document.getElementById('toastText');
+    const act = document.getElementById('toastAction');
+    if (!el || !txt) return;
+    clearTimeout(toastTimer);
+    txt.textContent = text;
+    if (options.actionText && typeof options.onAction === 'function' && act) {
+      act.textContent = options.actionText;
+      act.hidden = false;
+      el.classList.add('has-action');
+      toastActionHandler = options.onAction;
+    } else if (act) {
+      act.hidden = true;
+      act.textContent = '';
+      el.classList.remove('has-action');
+      toastActionHandler = null;
+    }
+    if (typeof el.showPopover === 'function') {
+      try { el.showPopover(); } catch { /* already open */ }
+    }
+    el.classList.add('is-visible');
+    toastTimer = setTimeout(hideToast, options.duration || 1900);
   }
 
   // DOM references.
@@ -344,6 +406,7 @@
       document.getElementById('size6')
     ],
     seedTag: document.getElementById('seedTag'),
+    seedInputBtn: document.getElementById('seedInputBtn'),
     nextEndless: document.getElementById('nextEndless'),
     progressText: document.getElementById('progressText'),
     timerText: document.getElementById('timerText'),
@@ -364,11 +427,15 @@
     shareBtn: document.getElementById('shareBtn'),
     helpBtn: document.getElementById('help'),
     helpDialog: document.getElementById('helpDialog'),
+    seedDialog: document.getElementById('seedDialog'),
+    seedForm: document.getElementById('seedForm'),
+    seedInput: document.getElementById('seedInput'),
     shareDialog: document.getElementById('shareDialog'),
     shareCanvas: document.getElementById('shareCanvas'),
     shareText: document.getElementById('shareText'),
     copyShareBtn: document.getElementById('copyShareBtn'),
     saveShareImgBtn: document.getElementById('saveShareImgBtn'),
+    toastAction: document.getElementById('toastAction'),
     crashReset: document.getElementById('crashReset'),
     crashReload: document.getElementById('crashReload')
   };
@@ -382,6 +449,8 @@
   let elapsedSec = 0;
   let timerId = null;
   let cleared = false;
+  let replayingDaily = false;
+  let resetSnapshot = null;
   let dragging = false;
   let activePointerId = null;
   let hintCells = [];
@@ -394,6 +463,7 @@
   let pathEl = null;
   let hintEl = null;
   let headEl = null;
+  let startGroupEl = null;
   let backtrackRingEl = null;
   let boardGeom = { size: 4, pad: 12, gap: 8, cell: 78, view: 360 };
 
@@ -414,15 +484,27 @@
 
   function syncActiveRun() {
     if (!puzzle) return;
+    const key = currentPuzzleKey();
+    if (!store.runs || typeof store.runs !== 'object') store.runs = {};
     if (cleared) {
       store.activeRun = null;
+      delete store.runs[key];
     } else {
-      store.activeRun = {
-        key: currentPuzzleKey(),
+      const entry = {
         path: path.slice(),
         backtracks,
-        elapsedSec
+        elapsedSec,
+        replaying: replayingDaily
       };
+      store.activeRun = { key, ...entry };
+      if (path.length > 1 || replayingDaily) {
+        delete store.runs[key];
+        store.runs[key] = entry;
+        const keys = Object.keys(store.runs);
+        while (keys.length > 6) delete store.runs[keys.shift()];
+      } else {
+        delete store.runs[key];
+      }
     }
     saveStore();
   }
@@ -517,7 +599,9 @@
     const rec = store.daily[todayKey];
     const allDailyDone = puzzle.mode === 'daily' && rec?.cleared?.every(Boolean);
     dom.clearTitle.textContent = allDailyDone ? t.dailyComplete : t.clearedTitle;
-    dom.clearStats.textContent = `${E.formatDuration(elapsedSec)} · ↩${backtracks}`;
+    dom.clearStats.textContent = backtracks > 0
+      ? `${E.formatDuration(elapsedSec)} · ↩${backtracks}`
+      : E.formatDuration(elapsedSec);
     dom.clearBanner.hidden = false;
   }
 
@@ -614,18 +698,18 @@
 
     // Start marker (double concentric ink ring).
     const [sx, sy] = cellCenter(puzzle.start);
-    const startGroup = svgEl('g', { 'pointer-events': 'none' });
-    startGroup.append(svgEl('circle', {
+    startGroupEl = svgEl('g', { class: 'start-marker', 'pointer-events': 'none' });
+    startGroupEl.append(svgEl('circle', {
       cx: sx.toFixed(2), cy: sy.toFixed(2),
       r: (boardGeom.cell * 0.24).toFixed(2),
       fill: 'var(--accent-deep)'
     }));
-    startGroup.append(svgEl('circle', {
+    startGroupEl.append(svgEl('circle', {
       cx: sx.toFixed(2), cy: sy.toFixed(2),
       r: (boardGeom.cell * 0.105).toFixed(2),
       fill: 'var(--surface)'
     }));
-    svg.append(startGroup);
+    svg.append(startGroupEl);
 
     // Backtrack warning ring (only visible when dead end detected via Hint).
     backtrackRingEl = svgEl('circle', {
@@ -697,6 +781,8 @@
     stopTimer();
     dragging = false;
     activePointerId = null;
+    resetSnapshot = null;
+    replayingDaily = false;
     todayKey = E.getLocalDateKey();
 
     if (mode === 'daily') {
@@ -707,6 +793,8 @@
       store.mode = 'endless';
       store.endlessSize = E.normalizeSize(size ?? store.endlessSize);
       store.endlessSeed = E.normalizeSeed(seed ?? store.endlessSeed);
+      if (!store.endlessSeeds || typeof store.endlessSeeds !== 'object') store.endlessSeeds = {};
+      store.endlessSeeds[store.endlessSize] = store.endlessSeed;
       puzzle = E.getEndlessPuzzle(store.endlessSize, store.endlessSeed);
     }
 
@@ -716,8 +804,12 @@
     cleared = false;
 
     const key = currentPuzzleKey();
-    if (preserveRun && store.activeRun && store.activeRun.key === key && store.activeRun.path.length > 1) {
-      const candidate = store.activeRun.path;
+    const savedRun = preserveRun
+      ? (store.runs?.[key] || (store.activeRun?.key === key ? store.activeRun : null))
+      : null;
+
+    if (savedRun && Array.isArray(savedRun.path) && (savedRun.path.length > 1 || savedRun.replaying)) {
+      const candidate = savedRun.path;
       const valid = candidate[0] === puzzle.start &&
         candidate.every((cell, i) =>
           cell >= 0 && cell < puzzle.size * puzzle.size &&
@@ -727,8 +819,9 @@
         );
       if (valid) {
         path = candidate.slice();
-        backtracks = store.activeRun.backtracks || 0;
-        elapsedSec = store.activeRun.elapsedSec || 0;
+        backtracks = savedRun.backtracks || 0;
+        elapsedSec = savedRun.elapsedSec || 0;
+        replayingDaily = Boolean(savedRun.replaying);
       }
     } else if (puzzle.mode === 'daily' && store.daily[todayKey]?.cleared?.[puzzle.dailyIndex]) {
       // Show completed daily board softly if returning to an already cleared stage.
@@ -749,6 +842,8 @@
 
   function handleCleared() {
     cleared = true;
+    replayingDaily = false;
+    resetSnapshot = null;
     dragging = false;
     stopTimer();
     clearHint();
@@ -766,6 +861,7 @@
     }
 
     store.activeRun = null;
+    if (store.runs) delete store.runs[currentPuzzleKey()];
     saveStore();
     updatePathVisuals(path[path.length - 1]);
     updateHeaderIndicators();
@@ -838,6 +934,17 @@
     return row * size + col;
   }
 
+  function pulseGuide() {
+    const target = path.length > 1 ? headEl : startGroupEl;
+    if (target) {
+      target.classList.remove('is-pulse');
+      void target.getBoundingClientRect();
+      target.classList.add('is-pulse');
+    }
+    hintMessageState = { kind: 'muted', key: path.length > 1 ? 'dragFromHead' : 'dragFromStart' };
+    updateStatusText();
+  }
+
   function bindBoardEvents() {
     const svg = dom.boardSvg;
     svg.addEventListener('pointerdown', event => {
@@ -845,17 +952,24 @@
       ensureAudio();
       if (cleared) return;
       const cell = cellFromPointerEvent(event);
-      if (cell < 0 || wallSet.has(cell)) return;
+      if (cell < 0) return;
+      if (wallSet.has(cell)) {
+        pulseGuide();
+        return;
+      }
 
       const head = path[path.length - 1];
       const onPathIdx = path.indexOf(cell);
 
       if (cell === head || E.areAdjacent(head, cell, puzzle.size) || (onPathIdx !== -1 && onPathIdx < path.length - 1)) {
+        resetSnapshot = null;
         dragging = true;
         activePointerId = event.pointerId;
         try { svg.setPointerCapture(event.pointerId); } catch { /* ignore */ }
         if (cell !== head) attemptStepTo(cell);
         event.preventDefault();
+      } else {
+        pulseGuide();
       }
     });
 
@@ -894,15 +1008,53 @@
       hintMessageState = { kind: 'warn', key: 'deadEnd', n: backSteps };
     } else {
       hintCells = [];
-      backtrackHighlight = -1;
-      hintMessageState = { kind: 'warn', key: 'hintUnknown' };
+      const backIdx = Number.isInteger(res.backtrackTo) ? Math.max(0, Math.min(path.length - 1, res.backtrackTo)) : -1;
+      if (backIdx >= 0 && backIdx < path.length - 1) {
+        backtrackHighlight = path[backIdx];
+        const backSteps = Math.max(1, path.length - 1 - backIdx);
+        hintMessageState = { kind: 'warn', key: 'deadEnd', n: backSteps };
+      } else {
+        backtrackHighlight = -1;
+        hintMessageState = { kind: 'warn', key: 'hintUnknown' };
+      }
     }
     updateHintOverlay();
     updateStatusText();
   }
 
-  function resetCurrent() {
+  function undoReset() {
+    if (!resetSnapshot || resetSnapshot.key !== currentPuzzleKey()) return;
     stopTimer();
+    path = resetSnapshot.path.slice();
+    backtracks = resetSnapshot.backtracks;
+    elapsedSec = resetSnapshot.elapsedSec;
+    cleared = resetSnapshot.cleared;
+    replayingDaily = resetSnapshot.replayingDaily;
+    resetSnapshot = null;
+    hideToast();
+    clearHint();
+    updatePathVisuals(path[path.length - 1]);
+    updateClearBanner();
+    syncActiveRun();
+    startTimerIfNeeded();
+  }
+
+  function resetCurrent() {
+    const canRestore = path.length > 3 || cleared;
+    if (canRestore) {
+      resetSnapshot = {
+        key: currentPuzzleKey(),
+        path: path.slice(),
+        backtracks,
+        elapsedSec,
+        cleared,
+        replayingDaily
+      };
+    } else {
+      resetSnapshot = null;
+    }
+    stopTimer();
+    replayingDaily = puzzle.mode === 'daily' && Boolean(store.daily[todayKey]?.cleared?.[puzzle.dailyIndex]);
     path = [puzzle.start];
     backtracks = 0;
     elapsedSec = 0;
@@ -911,6 +1063,14 @@
     updatePathVisuals(puzzle.start);
     updateClearBanner();
     syncActiveRun();
+    if (canRestore) {
+      const t = getWords();
+      showToast(t.resetDone, {
+        actionText: t.undo,
+        onAction: undoReset,
+        duration: 3600
+      });
+    }
   }
 
   function goNext() {
@@ -993,7 +1153,7 @@
       ctx.fillStyle = '#5c6058';
       ctx.font = '500 20px ui-monospace, SFMono-Regular, monospace';
       ctx.fillText(`${E.formatDuration(elapsedSec)} · ↩${backtracks}`, 286, 266);
-      ctx.fillText(`Seed #${puzzle.seedCode}`, 286, 304);
+      ctx.fillText(`${t.seedLabel} #${puzzle.seedCode}`, 286, 304);
     }
 
     // Quiet attribution footer.
@@ -1137,8 +1297,44 @@
     dom.sizeBtns.forEach(btn => {
       btn.addEventListener('click', () => {
         const s = Number(btn.dataset.size);
-        loadPuzzle({ mode: 'endless', size: s, seed: E.randomSeedCode(), preserveRun: false });
+        if (store.mode === 'endless' && store.endlessSize === s) return;
+        const savedSeed = store.endlessSeeds?.[s] || E.randomSeedCode();
+        loadPuzzle({ mode: 'endless', size: s, seed: savedSeed, preserveRun: true });
       });
+    });
+
+    dom.seedTag?.addEventListener('click', async () => {
+      if (!puzzle || puzzle.mode !== 'endless') return;
+      const t = getWords();
+      const link = `${SITE_URL}#mode=endless&size=${puzzle.size}&seed=${encodeURIComponent(puzzle.seedCode)}`;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(link);
+          showToast(t.seedCopied);
+          return;
+        }
+        throw Error('Clipboard unavailable');
+      } catch {
+        openShareDialog();
+      }
+    });
+
+    dom.seedInputBtn?.addEventListener('click', () => {
+      if (dom.seedInput) dom.seedInput.value = puzzle?.seedCode || '';
+      dom.seedDialog?.showModal();
+      dom.seedInput?.select();
+    });
+
+    dom.seedForm?.addEventListener('submit', event => {
+      event.preventDefault();
+      const parsed = E.parseSeedInput(dom.seedInput?.value, store.endlessSize);
+      if (!parsed) return;
+      dom.seedDialog?.close();
+      loadPuzzle({ mode: 'endless', size: parsed.size, seed: parsed.seed, preserveRun: true });
+    });
+
+    dom.toastAction?.addEventListener('click', () => {
+      if (typeof toastActionHandler === 'function') toastActionHandler();
     });
 
     dom.nextEndless.addEventListener('click', () => {
@@ -1166,7 +1362,7 @@
     });
 
     // Backdrop click closes dialogs cleanly.
-    for (const dlg of [dom.helpDialog, dom.shareDialog]) {
+    for (const dlg of [dom.helpDialog, dom.shareDialog, dom.seedDialog].filter(Boolean)) {
       dlg.addEventListener('click', event => {
         if (event.target === dlg) dlg.close();
       });
@@ -1186,9 +1382,10 @@
       if (event.key === 'Escape') {
         if (dom.helpDialog.open) dom.helpDialog.close();
         if (dom.shareDialog.open) dom.shareDialog.close();
+        if (dom.seedDialog?.open) dom.seedDialog.close();
         return;
       }
-      if (dom.helpDialog.open || dom.shareDialog.open) return;
+      if (dom.helpDialog.open || dom.shareDialog.open || dom.seedDialog?.open) return;
 
       const key = event.key;
       if (key === '?') {
@@ -1197,10 +1394,20 @@
         return;
       }
       const lower = key.toLowerCase();
+      if (cleared && (key === 'Enter' || lower === 'n')) {
+        event.preventDefault();
+        goNext();
+        return;
+      }
       if (lower === 'm') { dom.soundBtn.click(); return; }
       if (lower === 'h') { triggerHint(); return; }
       if (lower === 'r') { resetCurrent(); return; }
       if (lower === 'z' || key === 'Backspace') {
+        if (path.length === 1 && !cleared && resetSnapshot) {
+          event.preventDefault();
+          undoReset();
+          return;
+        }
         if (path.length > 1 && !cleared) {
           event.preventDefault();
           attemptStepTo(path[path.length - 2]);

@@ -323,6 +323,25 @@ test('engine hint solver, streak calculation, hash parsing and share text work c
 
   const parsed = E.parseHashParams('#mode=endless&size=5&seed=ab12');
   assert.deepEqual(parsed, { mode: 'endless', size: 5, seed: 'AB12' });
+  assert.deepEqual(E.parseSeedInput('https://peterkuo.github.io/one-stroke/#mode=endless&size=6&seed=xy99', 4), { size: 6, seed: 'XY99' });
+  assert.deepEqual(E.parseSeedInput('#b202', 5), { size: 5, seed: 'B202' });
+
+  // Dead-end backtrack on an alternate route must return the true last solvable step, not 0.
+  const validAltPuzzle = {
+    size: 4,
+    walls: [3, 15],
+    start: 0,
+    walkable: 14,
+    solution: [0, 1, 2, 6, 7, 11, 10, 14, 13, 12, 8, 9, 5, 4]
+  };
+  assert.ok(E.validatePuzzle(validAltPuzzle));
+  // Alternate path diverges at step 1 (0->4 instead of 0->1), stays solvable through index 8 (cell 5),
+  // then turns into cell 6, disconnecting {1, 2} from {7, 11}.
+  const badAltPath = [0, 4, 8, 12, 13, 14, 10, 9, 5, 6];
+  const deadRes = E.findCompletionFrom(validAltPuzzle, badAltPath);
+  assert.equal(deadRes.status, 'deadend');
+  assert.equal(deadRes.backtrackTo, 8, 'should backtrack only 1 step to index 8 (cell 5), not to 0');
+
   const text = E.formatShareText({
     mode: 'daily',
     dateKey: '2026-12-25',

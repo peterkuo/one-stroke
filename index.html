@@ -30,10 +30,9 @@
     <header class="topbar">
       <div class="brand-group">
         <strong id="appTitle" data-text="appTitle">One-Stroke Path</strong>
-        <small id="version" class="version-line" dir="ltr"><span id="versionNum">v001 · Beta</span> <span class="author-tag">by TaiOne</span></small>
+        <small id="version" class="version-line" dir="ltr"><span id="versionNum">v002 · Beta</span> <span class="author-tag">by TaiOne</span></small>
       </div>
       <div class="header-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -75,7 +74,13 @@
         <button id="size6" type="button" class="size-btn tabular" data-size="6" aria-pressed="false" dir="ltr">6×6</button>
       </div>
       <div class="seed-group">
-        <span id="seedTag" class="seed-tag tabular" dir="ltr">#A101</span>
+        <button id="seedTag" type="button" class="seed-tag-btn tabular" dir="ltr" aria-label="Copy challenge link">#A101</button>
+        <button id="seedInputBtn" type="button" class="mini-icon-btn" aria-label="Enter seed" aria-haspopup="dialog">
+          <svg class="svg-icon svg-xs" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+          </svg>
+        </button>
         <button id="nextEndless" type="button" class="mini-action-btn">
           <svg class="svg-icon svg-xs" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20 12a8 8 0 1 1-2.34-5.66"></path>
@@ -146,7 +151,7 @@
         <span data-text="reset">Reset</span>
       </button>
 
-      <button id="shareBtn" type="button" class="ctrl-btn ctrl-btn-accent">
+      <button id="shareBtn" type="button" class="ctrl-btn">
         <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 15V3"></path>
           <path d="m7 8 5-5 5 5"></path>
@@ -157,7 +162,10 @@
     </nav>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" aria-atomic="true">
+    <span id="toastText"></span>
+    <button id="toastAction" type="button" class="toast-action" hidden></button>
+  </div>
 
   <div id="crashBar" class="crash-bar" role="alert" hidden>
     <span data-text="crashMessage">Something went wrong. Your saved progress is intact.</span>
@@ -180,11 +188,26 @@
     </div>
   </dialog>
 
+  <dialog id="seedDialog" aria-labelledby="seedDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="seedDialogTitle" data-text="seedDialogTitle">Open puzzle seed</h2>
+      <button id="seedClose" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <form id="seedForm" class="seed-form">
+      <input id="seedInput" type="text" class="seed-input" dir="ltr" autocomplete="off" spellcheck="false" maxlength="160" placeholder="e.g. A101 or link" aria-label="Open puzzle seed">
+      <button id="seedApplyBtn" type="submit" class="dialog-btn dialog-btn-primary" data-text="seedApply">Load</button>
+    </form>
+  </dialog>
+
   <dialog id="helpDialog" aria-labelledby="guide">
     <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
+    <div class="help-lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
     <section class="help-section">
       <h3 data-text="ruleTitle">How to play</h3>
       <p data-rich="rule1"></p>
